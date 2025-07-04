@@ -14,7 +14,20 @@ import hxchart.core.styling.BorderStyle;
 }
 
 @:structInit class EventObject {
+	/**
+	 * Coordinates of the event object.
+	 * Depending on the chart this can be multiple points, or only a single point.
+	 */
 	public var coords:Array<Point>;
+
+	/**
+	 * Values of the event object.
+	 * Depending on the chart this information is split differently.
+	 * 
+	 * Scatter chart has x and y values, so Index 0 will be x and Index 1 will be y value.
+	 */
+	public var values:Array<Any>;
+
 	public var color:Int;
 	public var alpha:Float;
 	public var border:BorderStyle;
