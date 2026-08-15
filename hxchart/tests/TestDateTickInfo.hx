@@ -39,10 +39,13 @@ class TestDateTickInfo extends utest.Test {
 		var min = new Date(2025, 0, 1, 0, 0, 0);
 		var max = new Date(2025, 5, 1, 0, 0, 0); // ~151 days
 		var tickInfo = new DateTickInfo(["min" => [min], "max" => [max]]);
-		// 151 days -> step 14 -> ceil(151/14)=11 ticks
-		Assert.equals(14, tickInfo.tickDist);
+		// ~151 days / 16 target ticks ~= 9.4 days -> month unit, count 1.
+		Assert.equals(1, tickInfo.tickDist);
 		Assert.isTrue(tickInfo.tickNum <= 16, "tickNum should be at most 16, was " + tickInfo.tickNum);
 		Assert.equals(tickInfo.ticks.length, tickInfo.tickNum);
+		// The last tick must cover max so every data value is bracketed.
+		Assert.isTrue(tickInfo.ticks[tickInfo.ticks.length - 1].getTime() >= max.getTime(),
+			"Last tick should cover max");
 	}
 
 	function testCustomFormat() {

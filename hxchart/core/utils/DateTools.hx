@@ -63,6 +63,52 @@ class DateTools {
 		return Date.fromTime(date.getTime() + days * 86400000);
 	}
 
+	/**
+	 * Adds a number of hours to a date and returns a new Date.
+	 * @param date The starting date.
+	 * @param hours Number of hours to add. Can be negative to go backwards.
+	 * @return A new Date shifted by `hours` hours.
+	 */
+	public static function addHours(date:Date, hours:Int):Date {
+		return Date.fromTime(date.getTime() + hours * 3600000);
+	}
+
+	/**
+	 * Adds a number of months to a date and returns a new Date.
+	 * The day of the month is preserved, clamped to the last day of the target month
+	 * if it does not exist (e.g. Jan 31 + 1 month -> Feb 28/29).
+	 * @param date The starting date.
+	 * @param months Number of months to add. Can be negative to go backwards.
+	 * @return A new Date shifted by `months` months.
+	 */
+	public static function addMonths(date:Date, months:Int):Date {
+		var totalMonths = date.getMonth() + months;
+		var year = date.getFullYear() + Math.floor(totalMonths / 12);
+		var month = totalMonths % 12;
+		if (month < 0) {
+			month += 12;
+			year--;
+		}
+		var day = date.getDate();
+		var lastDay = std.DateTools.getMonthDays(new Date(year, month, 1, 0, 0, 0));
+		if (day > lastDay) {
+			day = lastDay;
+		}
+		return new Date(year, month, day, date.getHours(), date.getMinutes(), date.getSeconds());
+	}
+
+	/**
+	 * Adds a number of years to a date and returns a new Date.
+	 * The day and month are preserved, clamped to the last day of the target month
+	 * if it does not exist (e.g. Feb 29 + 1 year -> Feb 28).
+	 * @param date The starting date.
+	 * @param years Number of years to add. Can be negative to go backwards.
+	 * @return A new Date shifted by `years` years.
+	 */
+	public static function addYears(date:Date, years:Int):Date {
+		return addMonths(date, years * 12);
+	}
+
 	public static function formatDaysPerMonth(min:Date, max:Date, format:String = "%Y-%m-%d"):Array<String> {
 		var formattedDays = [];
 		var daysPerMonth = calcDaysBetween(min, max);

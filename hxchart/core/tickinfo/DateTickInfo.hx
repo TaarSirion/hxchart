@@ -3,6 +3,13 @@ package hxchart.core.tickinfo;
 import hxchart.core.utils.DateTools;
 import hxchart.core.utils.ArrayTools;
 
+private enum DateUnit {
+	hour;
+	day;
+	month;
+	year;
+}
+
 class DateTickInfo implements TickInfo {
 	public var tickNum:Int;
 	public var tickDist:Float;
@@ -59,35 +66,80 @@ class DateTickInfo implements TickInfo {
 	}
 
 	/**
-	 * "Nice" day steps used to pick a tick interval that keeps the number of
-	 * ticks at or below 16. Ordered from smallest to largest.
+	 * Target maximum number of ticks for an automatically calculated axis.
 	 */
-	final daySteps = [1, 2, 7, 14, 30, 60, 90, 180, 365, 730, 1460, 3650, 7300];
+	final targetTicks:Int = 16;
+
+	/**
+	 * "Nice" multipliers used to round a raw step up to a pleasant interval.
+	 */
+	final niceCounts = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 
 	public function calcTickNum():Void {
 		daysPerMonth = DateTools.calcDaysBetween(min, max);
-		var totalDays = 0;
-		for (days in daysPerMonth) {
-			totalDays += days;
+		var rangeMs = max.getTime() - min.getTime();
+		var rawStepMs = rangeMs / targetTicks;
+
+		// Pick the calendar unit whose nominal duration is closest to the raw step.
+		var unit:DateUnit;
+		var unitMs:Float;
+		if (rawStepMs < 3600000) {
+			unit = hour;
+			unitMs = 3600000;
+		} else if (rawStepMs < 86400000) {
+			unit = day;
+			unitMs = 86400000;
+		} else if (rawStepMs < 30.44 * 86400000) {
+			unit = month;
+			unitMs = 30.44 * 86400000;
+		} else {
+			unit = year;
+			unitMs = 365.25 * 86400000;
 		}
 
-		var step = daySteps[daySteps.length - 1];
-		for (s in daySteps) {
-			if (Math.ceil(totalDays / s) <= 16) {
-				step = s;
-				break;
-			}
-		}
-		tickDist = step;
+		// Round the step count up to a "nice" number.
+		var count = niceCount(Std.int(Math.max(1, Math.ceil(rawStepMs / unitMs))));
 
-		ticks = [];
-		var current = min;
-		while (current.getTime() <= max.getTime()) {
-			ticks.push(current);
-			current = DateTools.addDays(current, step);
-		}
+		// Generate equidistant ticks from min. The last tick is the first one
+		// that reaches or passes max, so every data value is always bracketed.
+		ticks = generateTicks(unit, count);
+
+		tickDist = count;
 		tickNum = ticks.length;
 		zeroIndex = 0;
+	}
+
+	private function niceCount(value:Int):Int {
+		for (n in niceCounts) {
+			if (n >= value) {
+				return n;
+			}
+		}
+		return niceCounts[niceCounts.length - 1];
+	}
+
+	private function generateTicks(unit:DateUnit, count:Int):Array<Date> {
+		var result = [];
+		var current = min;
+		while (current.getTime() <= max.getTime()) {
+			result.push(current);
+			switch (unit) {
+				case hour:
+					current = DateTools.addHours(current, count);
+				case day:
+					current = DateTools.addDays(current, count);
+				case month:
+					current = DateTools.addMonths(current, count);
+				case year:
+					current = DateTools.addYears(current, count);
+			}
+		}
+		// Include the first equidistant tick that reaches or passes max, so the
+		// axis always covers the full data range.
+		if (result[result.length - 1].getTime() < max.getTime()) {
+			result.push(current);
+		}
+		return result;
 	}
 
 	public function setLabels(values:Array<String>):Void {
