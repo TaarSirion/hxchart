@@ -65,6 +65,31 @@ class TrailCalcs {
 	}
 
 	/**
+	 * Calculates the coordinate for a point on a date axis.
+	 * It determines the position by interpolating the value between the two nearest ticks
+	 * that bracket the given date, using the tick timestamps (`tick.num`).
+	 *
+	 * @param ticks An array of `Tick` objects representing the axis ticks.
+	 * @param value The date value for which to calculate the coordinate.
+	 * @param useY A boolean indicating whether to calculate for the Y-axis (true) or X-axis (false).
+	 * @return The calculated coordinate (either X or Y).
+	 */
+	public static function calcDateScatterCoordinates(ticks:Array<Tick>, value:Date, useY:Bool) {
+		var v = value.getTime();
+		var largerTicks = ticks.filter(tick -> tick.num >= v);
+		var max = largerTicks[0].num;
+		var maxIndex = ticks.indexOf(largerTicks[0]);
+		var minIndex = maxIndex == 0 ? 0 : maxIndex - 1;
+		var min = ticks[minIndex].num;
+		if (max == min) {
+			return useY ? ticks[minIndex].middlePos.y : ticks[minIndex].middlePos.x;
+		}
+		var tickLow = useY ? ticks[minIndex].middlePos.y : ticks[minIndex].middlePos.x;
+		var tickHigh = useY ? largerTicks[0].middlePos.y : largerTicks[0].middlePos.x;
+		return transformValueBetweenTicks(tickLow, tickHigh, v, min, max);
+	}
+
+	/**
 	 * Retrieves the middle position of a tick that corresponds to a given categoric value.
 	 *
 	 * @param value The string representation of the categoric value to find.

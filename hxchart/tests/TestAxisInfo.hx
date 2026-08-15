@@ -3,6 +3,7 @@ package hxchart.tests;
 import hxchart.core.tickinfo.StringTickInfo;
 import hxchart.core.axis.AxisTypes;
 import hxchart.core.tickinfo.NumericTickInfo;
+import hxchart.core.tickinfo.DateTickInfo;
 import hxchart.core.axis.AxisInfo;
 import utest.Assert;
 
@@ -91,5 +92,18 @@ class TestAxisInfo extends utest.Test {
 		var numericTickInfo = cast(axisInfo.tickInfo, NumericTickInfo);
 		Assert.equals(0, numericTickInfo.min, "Min value from constructor is incorrect");
 		Assert.equals(20, numericTickInfo.max, "Max value from constructor is incorrect");
+	}
+
+	public function testSetAxisInfo_date() {
+		var axisInfo:AxisInfo = {id: "test", rotation: 0};
+		var d1 = new Date(2025, 0, 1, 0, 0, 0);
+		var d2 = new Date(2025, 0, 5, 0, 0, 0);
+		var d3 = new Date(2025, 0, 3, 0, 0, 0);
+		axisInfo.setAxisInfo([d1, d2, d3]);
+		Assert.equals(AxisTypes.date, axisInfo.type, "Type should be date for Date data");
+		Assert.isTrue(Std.isOfType(axisInfo.tickInfo, DateTickInfo), "TickInfo should be DateTickInfo for Date data");
+		var dateTickInfo = cast(axisInfo.tickInfo, DateTickInfo);
+		Assert.equals(d1.getTime(), dateTickInfo.min.getTime(), "Min value is incorrect");
+		Assert.equals(d2.getTime(), dateTickInfo.max.getTime(), "Max value is incorrect");
 	}
 }

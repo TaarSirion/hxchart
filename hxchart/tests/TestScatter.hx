@@ -316,6 +316,31 @@ class TestScatter extends Test {
 		Assert.floatEquals(100.0, result, 0.001);
 	}
 
+	function testCalcXCoord_DateValue_BetweenTicks() {
+		var chartInfo:TrailInfo = {
+			data: {
+				values: ["x" => ["A", "B", "C"], "y" => [1, 2, 3]]
+			},
+			type: scatter
+		}
+		var coordSystem = new CoordinateSystem();
+		var scatter = new Scatter(chartInfo, null, coordSystem);
+
+		var d0 = new Date(2025, 0, 1, 0, 0, 0);
+		var d10 = new Date(2025, 0, 11, 0, 0, 0);
+		var tick0 = createTick("2025-01-01", 0);
+		tick0.num = d0.getTime();
+		var tick10 = createTick("2025-01-11", 100);
+		tick10.num = d10.getTime();
+		var ticks:Array<Tick> = [tick0, tick10];
+
+		// Midpoint date (2025-01-06) should map to the midpoint coordinate (50)
+		var mid = new Date(2025, 0, 6, 0, 0, 0);
+		var result = scatter.calcXCoord(mid, ticks);
+		Assert.notNull(result, "Result should not be null for date between ticks");
+		Assert.floatEquals(50.0, result, 0.001);
+	}
+
 	function testCalcXCoord_FloatValue_SingleTick_ValueLETick() {
 		var chartInfo:TrailInfo = {
 			data: {

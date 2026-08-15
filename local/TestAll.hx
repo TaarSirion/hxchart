@@ -1,3 +1,5 @@
+import hxchart.tests.TestDateTools;
+import hxchart.tests.TestDateTickInfo;
 import hxchart.tests.TestBar;
 import hxchart.tests.TestUtils;
 import hxchart.tests.TestArrayTools;
@@ -28,6 +30,8 @@ class TestAll {
 		runner.addCase(new TestUtils());
 		runner.addCase(new TestBar());
 		runner.addCase(new TestTrailCalcs());
+		runner.addCase(new TestDateTools());
+		runner.addCase(new TestDateTickInfo());
 		Report.create(runner);
 		runner.run();
 		// });

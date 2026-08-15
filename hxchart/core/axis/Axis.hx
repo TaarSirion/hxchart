@@ -7,6 +7,7 @@ import hxchart.core.utils.Point;
 import hxchart.core.tick.Tick;
 import hxchart.core.utils.CompassOrientation;
 import hxchart.core.tickinfo.StringTickInfo;
+import hxchart.core.tickinfo.DateTickInfo;
 import hxchart.core.coordinates.CoordinateSystem;
 
 class Axis {
@@ -64,6 +65,10 @@ class Axis {
 				tick.labelPosition = labelPosition;
 
 				tick.text = tickInfo.labels[j];
+				if (Std.isOfType(tickInfo, DateTickInfo)) {
+					var dateInfo = cast(tickInfo, DateTickInfo);
+					tick.num = dateInfo.ticks[j].getTime();
+				}
 				if (!isUpdate) {
 					ticksPerInfo[i].push(tick);
 				}

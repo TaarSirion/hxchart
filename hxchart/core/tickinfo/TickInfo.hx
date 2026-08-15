@@ -33,11 +33,6 @@ interface TickInfo {
 	public var subTicksPerPart:Int;
 
 	/**
-	 * Orientation of the labels. South means directly below the tick, while East means to the right of the tick, and so forth.
-	 */
-	public var labelPosition:CompassOrientation;
-
-	/**
 	 * Calculate the number of ticks.
 	 */
 	function calcTickNum():Void;

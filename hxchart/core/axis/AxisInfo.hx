@@ -2,6 +2,7 @@ package hxchart.core.axis;
 
 import hxchart.core.tickinfo.StringTickInfo;
 import hxchart.core.tickinfo.NumericTickInfo;
+import hxchart.core.tickinfo.DateTickInfo;
 import haxe.Exception;
 import hxchart.core.utils.Point;
 import hxchart.core.tickinfo.TickInfo;
@@ -59,6 +60,10 @@ import hxchart.core.tickinfo.TickInfo;
 						type = categorical;
 						break;
 					}
+					if (Std.isOfType(value, Date)) {
+						type = date;
+						break;
+					}
 					if (!(Std.isOfType(value, Int)) && !(Std.isOfType(value, Float))) {
 						type = categorical;
 						break;
@@ -69,6 +74,10 @@ import hxchart.core.tickinfo.TickInfo;
 				for (value in trailValues) {
 					if (Std.isOfType(value, String)) {
 						type = categorical;
+						break;
+					}
+					if (Std.isOfType(value, Date)) {
+						type = date;
 						break;
 					}
 					if (!(Std.isOfType(value, Int)) && !(Std.isOfType(value, Float))) {
@@ -111,6 +120,19 @@ import hxchart.core.tickinfo.TickInfo;
 					}
 				}
 				tickInfo = new StringTickInfo(dataValues);
+			case date:
+				var dataValues:Array<Date> = [];
+				if (values == null || values.length == 0) {
+					for (val in trailValues) {
+						dataValues.push(val);
+					}
+				} else {
+					for (val in values) {
+						dataValues.push(val);
+					}
+				}
+				dataValues.sort((a, b) -> Reflect.compare(a.getTime(), b.getTime()));
+				tickInfo = new DateTickInfo(["min" => [dataValues[0]], "max" => [dataValues[dataValues.length - 1]]]);
 		}
 	}
 }

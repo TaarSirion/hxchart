@@ -331,6 +331,9 @@ class Scatter implements AxisLayer implements DataLayer {
 			}
 			return pos.x;
 		}
+		if (Std.isOfType(xValue, Date)) {
+			return TrailCalcs.calcDateScatterCoordinates(ticks, xValue, false);
+		}
 		return TrailCalcs.calcScatterCoordinates(ticks, xValue, false);
 	}
 
@@ -341,6 +344,9 @@ class Scatter implements AxisLayer implements DataLayer {
 				return null;
 			}
 			return pos.y;
+		}
+		if (Std.isOfType(yValue, Date)) {
+			return TrailCalcs.calcDateScatterCoordinates(ticks, yValue, true);
 		}
 		return TrailCalcs.calcScatterCoordinates(ticks, yValue, true);
 	}
