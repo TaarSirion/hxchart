@@ -67,8 +67,9 @@ class DateTickInfo implements TickInfo {
 
 	/**
 	 * Target maximum number of ticks for an automatically calculated axis.
+	 * Kept low because date labels are wide and too many ticks clutter the axis.
 	 */
-	final targetTicks:Int = 16;
+	final targetTicks:Int = 10;
 
 	/**
 	 * "Nice" multipliers used to round a raw step up to a pleasant interval.
@@ -80,16 +81,18 @@ class DateTickInfo implements TickInfo {
 		var rangeMs = max.getTime() - min.getTime();
 		var rawStepMs = rangeMs / targetTicks;
 
-		// Pick the calendar unit whose nominal duration is closest to the raw step.
+		// Pick the calendar unit based on the range magnitude, mirroring
+		// NumericTickInfo's step selection. Hours for sub-day ranges, days for
+		// short ranges, months for medium ranges, years for long ranges.
 		var unit:DateUnit;
 		var unitMs:Float;
-		if (rawStepMs < 3600000) {
+		if (rangeMs < 2 * 86400000) {
 			unit = hour;
 			unitMs = 3600000;
-		} else if (rawStepMs < 86400000) {
+		} else if (rangeMs < 60 * 86400000) {
 			unit = day;
 			unitMs = 86400000;
-		} else if (rawStepMs < 30.44 * 86400000) {
+		} else if (rangeMs < 730 * 86400000) {
 			unit = month;
 			unitMs = 30.44 * 86400000;
 		} else {

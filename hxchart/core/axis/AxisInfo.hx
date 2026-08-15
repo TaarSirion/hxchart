@@ -133,6 +133,8 @@ import hxchart.core.tickinfo.TickInfo;
 				}
 				dataValues.sort((a, b) -> Reflect.compare(a.getTime(), b.getTime()));
 				tickInfo = new DateTickInfo(["min" => [dataValues[0]], "max" => [dataValues[dataValues.length - 1]]]);
+				// Show the first (min) tick on date axes so the step size is visible.
+				showZeroTick = true;
 		}
 	}
 }
