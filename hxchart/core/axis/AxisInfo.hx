@@ -6,6 +6,9 @@ import hxchart.core.tickinfo.DateTickInfo;
 import haxe.Exception;
 import hxchart.core.utils.Point;
 import hxchart.core.tickinfo.TickInfo;
+import hxchart.core.data.ValueAccess.ValueAccess;
+import hxchart.core.data.ValueAccess.ValueKind;
+import hxchart.core.data.ValueAccess.ValueAccessFactory;
 
 /**
  * Axis information. For each drawn axis.
@@ -48,44 +51,19 @@ import hxchart.core.tickinfo.TickInfo;
 
 	@:optional public var tickMargin:Float = 10;
 
-	public function setAxisInfo(trailValues:Array<Any>) {
+	public function setAxisInfo<T>(trailValues:Array<T>) {
 		if (trailValues.length == 0 && values.length == 0) {
 			throw new Exception("Cannot set AxisInfo without values.");
 		}
 
 		if (type == null) {
-			if (trailValues.length == 0) {
-				for (value in values) {
-					if (Std.isOfType(value, String)) {
-						type = categorical;
-						break;
-					}
-					if (Std.isOfType(value, Date)) {
-						type = date;
-						break;
-					}
-					if (!(Std.isOfType(value, Int)) && !(Std.isOfType(value, Float))) {
-						type = categorical;
-						break;
-					}
-					type = linear;
-				}
+			var source:Array<Dynamic> = trailValues.length > 0 ? trailValues : values;
+			if (source.length > 0 && Std.isOfType(source[0], Date)) {
+				type = date;
+			} else if (source.length > 0 && Std.isOfType(source[0], String)) {
+				type = categorical;
 			} else {
-				for (value in trailValues) {
-					if (Std.isOfType(value, String)) {
-						type = categorical;
-						break;
-					}
-					if (Std.isOfType(value, Date)) {
-						type = date;
-						break;
-					}
-					if (!(Std.isOfType(value, Int)) && !(Std.isOfType(value, Float))) {
-						type = categorical;
-						break;
-					}
-					type = linear;
-				}
+				type = linear;
 			}
 		}
 		var moduloRotation = Math.round(Math.abs(rotation % 360));
@@ -94,6 +72,7 @@ import hxchart.core.tickinfo.TickInfo;
 			return;
 		}
 
+		var access = ValueAccessFactory.fromArray(trailValues, type);
 		switch (type) {
 			case linear:
 				var min:Float = 0;
@@ -104,19 +83,19 @@ import hxchart.core.tickinfo.TickInfo;
 				} else {
 					var dataValues = trailValues.copy();
 					dataValues.sort(Reflect.compare);
-					min = dataValues[0];
-					max = dataValues[dataValues.length - 1];
+					min = access.toNumber(dataValues[0]);
+					max = access.toNumber(dataValues[dataValues.length - 1]);
 				}
 				tickInfo = new NumericTickInfo(["min" => [min], "max" => [max]]);
 			case categorical:
 				var dataValues:Array<String> = [];
 				if (values == null || values.length == 0) {
 					for (val in trailValues) {
-						dataValues.push(val);
+						dataValues.push(access.toLabel(val));
 					}
 				} else {
 					for (val in values) {
-						dataValues.push(val);
+						dataValues.push(cast val);
 					}
 				}
 				tickInfo = new StringTickInfo(dataValues);
@@ -124,11 +103,11 @@ import hxchart.core.tickinfo.TickInfo;
 				var dataValues:Array<Date> = [];
 				if (values == null || values.length == 0) {
 					for (val in trailValues) {
-						dataValues.push(val);
+						dataValues.push(access.toDate(val));
 					}
 				} else {
 					for (val in values) {
-						dataValues.push(val);
+						dataValues.push(cast val);
 					}
 				}
 				dataValues.sort((a, b) -> Reflect.compare(a.getTime(), b.getTime()));

@@ -15,7 +15,22 @@ import hxchart.core.styling.PositionOptions.PositionOption;
 	@:optional public var colorPalette:Array<Int>;
 	@:optional public var groups:Map<String, Int>;
 	@:optional public var positionOption:PositionOption;
-	@:optional public var size:Any;
-	@:optional public var alpha:Any = 1;
+	@:optional public var size:StyleValue<Float>;
+	@:optional public var alpha:StyleValue<Float> = Global(1);
 	@:optional public var borderStyle:BorderStyle;
+}
+
+/**
+ * Resolves a style value to a concrete value for a given data index and group index.
+ * For `Global` the single value is returned; for `PerPoint` the value at `index`;
+ * for `PerGroup` the value at `groupIndex` (defaults to 0).
+ */
+class TrailStyleTools {
+	public static function resolve<T>(v:StyleValue<T>, index:Int, ?groupIndex:Int):T {
+		return switch (v) {
+			case Global(value): value;
+			case PerPoint(values): values[index];
+			case PerGroup(groupValues): groupValues[groupIndex != null ? groupIndex : 0];
+		}
+	}
 }

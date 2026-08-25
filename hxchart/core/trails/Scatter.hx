@@ -12,11 +12,15 @@ import hxchart.core.optimization.OptimizationType;
 import hxchart.core.utils.Point;
 import hxchart.core.data.DataLayer;
 import hxchart.core.axis.AxisLayer;
+import hxchart.core.styling.StyleValue;
+import hxchart.core.data.ValueAccess.ValueAccess;
+import hxchart.core.data.ValueAccess.ValueKind;
+import hxchart.core.data.ValueAccess.ValueAccessFactory;
 
-typedef ScatterDataPoint = {
+typedef ScatterDataPoint<Tx, Ty> = {
 	coord:Point,
 	values:{
-		x:Any, y:Any
+		x:Tx, y:Ty
 	},
 	size:Float,
 	alpha:Float,
@@ -27,12 +31,11 @@ typedef ScatterDataPoint = {
 	allowed:Bool
 }
 
-class Scatter implements AxisLayer implements DataLayer {
+class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 	public var coordSystem:CoordinateSystem;
 	public var axes:Axis;
 
-	public var dataByGroup:Array<Array<ScatterDataPoint>> = [];
-	public var data:Array<Any>;
+	public var dataByGroup:Array<Array<ScatterDataPoint<Tx, Ty>>> = [];
 
 	var dataSize:Int;
 
@@ -43,13 +46,18 @@ class Scatter implements AxisLayer implements DataLayer {
 	var keepHoverOn:Bool = false;
 
 	@:allow(hxchart.tests)
-	public var chartInfo:TrailInfo;
+	public var chartInfo:TrailInfo<Tx, Ty>;
 
 	public var colorPalette:Array<Int>;
 
-	public function new(chartInfo:TrailInfo, axes:Axis, coordSystem:CoordinateSystem) {
+	var xAccess:ValueAccess<Tx>;
+	var yAccess:ValueAccess<Ty>;
+
+	public function new(chartInfo:TrailInfo<Tx, Ty>, axes:Axis, coordSystem:CoordinateSystem) {
 		this.coordSystem = coordSystem;
 		this.chartInfo = chartInfo;
+		xAccess = ValueAccessFactory.fromAxisType(chartInfo.axisInfo[0].type);
+		yAccess = ValueAccessFactory.fromAxisType(chartInfo.axisInfo[1].type);
 		if (axes != null) {
 			this.axes = axes;
 		}
@@ -81,10 +89,10 @@ class Scatter implements AxisLayer implements DataLayer {
 	@:allow(hxchart.tests)
 	var maxY:Float = Math.NEGATIVE_INFINITY;
 
-	public function setData(newData:TrailData, style:TrailStyle) {
-		var x = newData.values.get("x");
-		var y = newData.values.get("y");
-		var groupsArr = newData.values.get("groups");
+	public function setData(newData:TrailData<Tx, Ty>, style:TrailStyle) {
+		var x = newData.x;
+		var y = newData.y;
+		var groupsArr = newData.getGroups();
 		var uniqueGroupsNum = 0;
 		dataByGroup = [];
 		for (key in style.groups.keys()) {
@@ -95,10 +103,14 @@ class Scatter implements AxisLayer implements DataLayer {
 		for (i in 0...x.length) {
 			var group = groupsArr[i];
 			var groupIndex = style.groups.get(group);
-			maxX = Math.max(maxX, x[i]);
-			minX = Math.min(minX, x[i]);
-			maxY = Math.max(maxY, y[i]);
-			minY = Math.min(minY, y[i]);
+			if (xAccess.kind == Numeric || xAccess.kind == Temporal) {
+				maxX = Math.max(maxX, xAccess.toNumber(x[i]));
+				minX = Math.min(minX, xAccess.toNumber(x[i]));
+			}
+			if (yAccess.kind == Numeric || yAccess.kind == Temporal) {
+				maxY = Math.max(maxY, yAccess.toNumber(y[i]));
+				minY = Math.min(minY, yAccess.toNumber(y[i]));
+			}
 			dataByGroup[groupIndex].push({
 				coord: new Point(0, 0),
 				values: {
@@ -114,143 +126,148 @@ class Scatter implements AxisLayer implements DataLayer {
 				allowed: false
 			});
 		}
-		if (Std.isOfType(style.size, Float) || Std.isOfType(style.size, Int)) {
-			var size = cast(style.size, Float);
-			for (group in dataByGroup) {
-				for (dataPoint in group) {
-					dataPoint.size = size;
+		applySize(style.size, x.length, uniqueGroupsNum);
+		applyAlpha(style.alpha, x.length, uniqueGroupsNum);
+
+		if (style.borderStyle != null) {
+			if (style.borderStyle.color != null) {
+				switch (style.borderStyle.color) {
+					case Global(color):
+						for (group in dataByGroup) {
+							for (dataPoint in group) {
+								dataPoint.borderColor = color;
+							}
+						}
+					case PerPoint(values):
+						if (values.length == x.length) {
+							var i = 0;
+							for (group in dataByGroup) {
+								for (dataPoint in group) {
+									dataPoint.borderColor = values[i];
+									i++;
+								}
+							}
+						}
+					case PerGroup(groupValues):
+						for (i in 0...uniqueGroupsNum) {
+							for (dataPoint in dataByGroup[i]) {
+								dataPoint.borderColor = groupValues[i];
+							}
+						}
 				}
 			}
-		} else if (Std.isOfType(style.size, Array)) {
-			var size:Array<Float> = style.size;
-			if (size.length == x.length) {
-				var i = 0;
+
+			if (style.borderStyle.alpha != null) {
+				switch (style.borderStyle.alpha) {
+					case Global(alpha):
+						for (group in dataByGroup) {
+							for (dataPoint in group) {
+								dataPoint.borderAlpha = alpha;
+							}
+						}
+					case PerPoint(values):
+						if (values.length == x.length) {
+							var i = 0;
+							for (group in dataByGroup) {
+								for (dataPoint in group) {
+									dataPoint.borderAlpha = values[i];
+									i++;
+								}
+							}
+						}
+					case PerGroup(groupValues):
+						for (i in 0...uniqueGroupsNum) {
+							for (dataPoint in dataByGroup[i]) {
+								dataPoint.borderAlpha = groupValues[i];
+							}
+						}
+				}
+			}
+
+			if (style.borderStyle.thickness != null) {
+				switch (style.borderStyle.thickness) {
+					case Global(thickness):
+						for (group in dataByGroup) {
+							for (dataPoint in group) {
+								dataPoint.borderThickness = thickness;
+							}
+						}
+					case PerPoint(values):
+						for (group in dataByGroup) {
+							for (dataPoint in group) {
+								dataPoint.borderThickness = values[0];
+							}
+						}
+					case PerGroup(groupValues):
+						for (i in 0...uniqueGroupsNum) {
+							for (dataPoint in dataByGroup[i]) {
+								dataPoint.borderThickness = groupValues[i];
+							}
+						}
+				}
+			}
+		}
+	}
+
+	function applySize(styleSize:StyleValue<Float>, length:Int, uniqueGroupsNum:Int) {
+		if (styleSize == null) {
+			return;
+		}
+		switch (styleSize) {
+			case Global(size):
 				for (group in dataByGroup) {
 					for (dataPoint in group) {
-						dataPoint.size = size[i];
-						i++;
+						dataPoint.size = size;
 					}
 				}
-			} else if (size.length == uniqueGroupsNum) {
+			case PerPoint(values):
+				if (values.length == length) {
+					var i = 0;
+					for (group in dataByGroup) {
+						for (dataPoint in group) {
+							dataPoint.size = values[i];
+							i++;
+						}
+					}
+				}
+			case PerGroup(groupValues):
 				for (i in 0...uniqueGroupsNum) {
-					var groupSize = size[i];
+					var groupSize = groupValues[i];
 					for (dataPoint in dataByGroup[i]) {
 						dataPoint.size = groupSize;
 					}
 				}
-			}
 		}
+	}
 
-		if (Std.isOfType(style.alpha, Float) || Std.isOfType(style.alpha, Int)) {
-			var alpha = cast(style.alpha, Float);
-			for (group in dataByGroup) {
-				for (dataPoint in group) {
-					dataPoint.alpha = alpha;
-				}
-			}
-		} else if (Std.isOfType(style.alpha, Array)) {
-			var alpha:Array<Float> = style.alpha;
-			if (alpha.length == x.length) {
-				var i = 0;
+	function applyAlpha(dataAlpha:StyleValue<Float>, length:Int, uniqueGroupsNum:Int) {
+		if (dataAlpha == null) {
+			return;
+		}
+		switch (dataAlpha) {
+			case Global(alpha):
 				for (group in dataByGroup) {
 					for (dataPoint in group) {
-						dataPoint.alpha = alpha[i];
-						i++;
+						dataPoint.alpha = alpha;
 					}
 				}
-			} else if (alpha.length == uniqueGroupsNum) {
+			case PerPoint(values):
+				if (values.length == length) {
+					var i = 0;
+					for (group in dataByGroup) {
+						for (dataPoint in group) {
+							dataPoint.alpha = values[i];
+							i++;
+						}
+					}
+				}
+			case PerGroup(groupValues):
 				for (i in 0...uniqueGroupsNum) {
-					var groupAlpha = alpha[i];
+					var groupAlpha = groupValues[i];
 					for (dataPoint in dataByGroup[i]) {
 						dataPoint.alpha = groupAlpha;
 					}
 				}
-			}
-		}
-
-		if (style.borderStyle != null) {
-			if (style.borderStyle.color != null) {
-				if (Std.isOfType(style.borderStyle.color, Int)) {
-					var color = cast(style.borderStyle.color, Int);
-					for (group in dataByGroup) {
-						for (dataPoint in group) {
-							dataPoint.borderColor = color;
-						}
-					}
-				} else if (Std.isOfType(style.borderStyle.color, Array)) {
-					var color:Array<Int> = style.borderStyle.color;
-					if (color.length == x.length) {
-						var i = 0;
-						for (group in dataByGroup) {
-							for (dataPoint in group) {
-								dataPoint.borderColor = color[i];
-								i++;
-							}
-						}
-					} else if (color.length == uniqueGroupsNum) {
-						for (i in 0...uniqueGroupsNum) {
-							var groupColor = color[i];
-							for (dataPoint in dataByGroup[i]) {
-								dataPoint.borderColor = groupColor;
-							}
-						}
-					}
-				}
-			}
-
-			if (Std.isOfType(style.borderStyle.alpha, Float) || Std.isOfType(style.borderStyle.alpha, Int)) {
-				var alpha = cast(style.borderStyle.alpha, Float);
-				for (group in dataByGroup) {
-					for (dataPoint in group) {
-						dataPoint.borderAlpha = alpha;
-					}
-				}
-			} else if (Std.isOfType(style.borderStyle.alpha, Array)) {
-				var alpha:Array<Float> = style.borderStyle.alpha;
-				if (alpha.length == x.length) {
-					var i = 0;
-					for (group in dataByGroup) {
-						for (dataPoint in group) {
-							dataPoint.borderAlpha = alpha[i];
-							i++;
-						}
-					}
-				} else if (alpha.length == uniqueGroupsNum) {
-					for (i in 0...uniqueGroupsNum) {
-						var groupAlpha = alpha[i];
-						for (dataPoint in dataByGroup[i]) {
-							dataPoint.borderAlpha = groupAlpha;
-						}
-					}
-				}
-			}
-
-			if (Std.isOfType(style.borderStyle.thickness, Float) || Std.isOfType(style.borderStyle.thickness, Int)) {
-				var thickness = cast(style.borderStyle.thickness, Float);
-				for (group in dataByGroup) {
-					for (dataPoint in group) {
-						dataPoint.borderThickness = thickness;
-					}
-				}
-			} else if (Std.isOfType(style.borderStyle.thickness, Array)) {
-				var thickness:Array<Float> = style.borderStyle.thickness;
-				if (thickness.length == x.length) {
-					var i = 0;
-					for (group in dataByGroup) {
-						for (dataPoint in group) {
-							dataPoint.borderThickness = thickness[i];
-							i++;
-						}
-					}
-				} else if (thickness.length == uniqueGroupsNum) {
-					for (i in 0...uniqueGroupsNum) {
-						var groupThickness = thickness[i];
-						for (dataPoint in dataByGroup[i]) {
-							dataPoint.borderThickness = groupThickness;
-						}
-					}
-				}
-			}
 		}
 	}
 
@@ -323,31 +340,35 @@ class Scatter implements AxisLayer implements DataLayer {
 		}
 	}
 
-	public function calcXCoord(xValue:Dynamic, ticks:Array<Tick>) {
-		if (Std.isOfType(xValue, String)) {
-			var pos = TrailCalcs.getCategoricPosFromTick(xValue, ticks);
-			if (pos == null) {
-				return null;
-			}
-			return pos.x;
+	public function calcXCoord(xValue:Tx, ticks:Array<Tick>) {
+		return switch (xAccess.kind) {
+			case Categoric:
+				var pos = TrailCalcs.getCategoricPosFromTick(xAccess.toLabel(xValue), ticks);
+				if (pos == null) {
+					null;
+				} else {
+					pos.x;
+				}
+			case Temporal:
+				TrailCalcs.calcDateScatterCoordinates(ticks, xAccess.toDate(xValue), false);
+			case Numeric:
+				TrailCalcs.calcScatterCoordinates(ticks, xAccess.toNumber(xValue), false);
 		}
-		if (Std.isOfType(xValue, Date)) {
-			return TrailCalcs.calcDateScatterCoordinates(ticks, xValue, false);
-		}
-		return TrailCalcs.calcScatterCoordinates(ticks, xValue, false);
 	}
 
-	public function calcYCoord(yValue:Dynamic, ticks:Array<Tick>) {
-		if (Std.isOfType(yValue, String)) {
-			var pos = TrailCalcs.getCategoricPosFromTick(yValue, ticks);
-			if (pos == null) {
-				return null;
-			}
-			return pos.y;
+	public function calcYCoord(yValue:Ty, ticks:Array<Tick>) {
+		return switch (yAccess.kind) {
+			case Categoric:
+				var pos = TrailCalcs.getCategoricPosFromTick(yAccess.toLabel(yValue), ticks);
+				if (pos == null) {
+					null;
+				} else {
+					pos.y;
+				}
+			case Temporal:
+				TrailCalcs.calcDateScatterCoordinates(ticks, yAccess.toDate(yValue), true);
+			case Numeric:
+				TrailCalcs.calcScatterCoordinates(ticks, yAccess.toNumber(yValue), true);
 		}
-		if (Std.isOfType(yValue, Date)) {
-			return TrailCalcs.calcDateScatterCoordinates(ticks, yValue, true);
-		}
-		return TrailCalcs.calcScatterCoordinates(ticks, yValue, true);
 	}
 }

@@ -10,16 +10,20 @@ import hxchart.core.coordinates.CoordinateSystem;
 import hxchart.core.data.DataLayer;
 import hxchart.core.axis.AxisLayer;
 import hxchart.core.coordinates.TrailCalcs;
+import hxchart.core.styling.StyleValue;
+import hxchart.core.data.ValueAccess.ValueAccess;
+import hxchart.core.data.ValueAccess.ValueKind;
+import hxchart.core.data.ValueAccess.ValueAccessFactory;
 
 using hxchart.core.utils.ArrayTools;
 using Lambda;
 
-typedef BarDataRec = {
+typedef BarDataRec<Tx, Ty> = {
 	coord:Point,
 	width:Float,
 	height:Float,
 	values:{
-		x:Any, y:Any, ?acc:Float
+		x:Tx, y:Ty, ?acc:Float
 	},
 	borderAlpha:Float,
 	borderColor:Int,
@@ -29,24 +33,29 @@ typedef BarDataRec = {
 	allowed:Bool
 }
 
-class Bar implements AxisLayer implements DataLayer {
+class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 	public var coordSystem:CoordinateSystem;
 
-	public var data:Array<Any>;
 	public var colors:Array<Int>;
 	public var axes:Axis;
 
-	public var trailInfo:TrailInfo;
+	public var trailInfo:TrailInfo<Tx, Ty>;
 
-	public var dataByGroup:Array<Array<BarDataRec>> = [];
+	public var dataByGroup:Array<Array<BarDataRec<Tx, Ty>>> = [];
 
-	public function new(trailInfo:TrailInfo, axes:Axis, coordSystem:CoordinateSystem) {
+	var xAccess:ValueAccess<Tx>;
+	var yAccess:ValueAccess<Ty>;
+
+	public function new(trailInfo:TrailInfo<Tx, Ty>, axes:Axis, coordSystem:CoordinateSystem) {
 		if (trailInfo.axisInfo[0].type == linear && trailInfo.axisInfo[1].type == linear) {
 			throw new Exception("It is not possible to use two 'linear' axes for a bar-chart. Please change one of them to 'categorical'.");
 		}
 		if (trailInfo.axisInfo[0].type == categorical && trailInfo.axisInfo[1].type == categorical) {
 			throw new Exception("It is not possible to use two 'categorical' axes for a bar-chart. Please change one of them to 'linear'.");
 		}
+
+		xAccess = ValueAccessFactory.fromAxisType(trailInfo.axisInfo[0].type);
+		yAccess = ValueAccessFactory.fromAxisType(trailInfo.axisInfo[1].type);
 
 		this.coordSystem = coordSystem;
 
@@ -70,14 +79,13 @@ class Bar implements AxisLayer implements DataLayer {
 	@:allow(hxchart.tests)
 	var maxY:Float = Math.NEGATIVE_INFINITY;
 
-	public function setData(newData:TrailData, style:TrailStyle) {
-		data = [];
+	public function setData(newData:TrailData<Tx, Ty>, style:TrailStyle) {
 		colors = [];
 		dataByGroup = [];
 
-		var x = newData.values.get("x");
-		var y = newData.values.get("y");
-		var groupsArr = newData.values.get("groups");
+		var x = newData.x;
+		var y = newData.y;
+		var groupsArr = newData.getGroups();
 		var uniqueGroupsNum = 0;
 		dataByGroup = [];
 		for (key in style.groups.keys()) {
@@ -88,12 +96,12 @@ class Bar implements AxisLayer implements DataLayer {
 		for (i in 0...x.length) {
 			var group = groupsArr[i];
 			var groupIndex = style.groups.get(group);
-			if (Std.isOfType(x[i], Float)) {
-				maxX = Math.max(maxX, x[i]);
-				minX = Math.min(minX, x[i]);
+			if (xAccess.kind == Numeric) {
+				maxX = Math.max(maxX, xAccess.toNumber(x[i]));
+				minX = Math.min(minX, xAccess.toNumber(x[i]));
 			} else {
-				maxY = Math.max(maxY, y[i]);
-				minY = Math.min(minY, y[i]);
+				maxY = Math.max(maxY, yAccess.toNumber(y[i]));
+				minY = Math.min(minY, yAccess.toNumber(y[i]));
 			}
 			dataByGroup[groupIndex].push({
 				coord: new Point(0, 0),
@@ -102,7 +110,7 @@ class Bar implements AxisLayer implements DataLayer {
 				values: {
 					x: x[i],
 					y: y[i],
-					acc: Std.isOfType(x[i], String) ? y[i] : x[i]
+					acc: xAccess.kind == Categoric ? yAccess.toNumber(y[i]) : xAccess.toNumber(x[i])
 				},
 				alpha: 1,
 				borderAlpha: 1,
@@ -113,114 +121,113 @@ class Bar implements AxisLayer implements DataLayer {
 			});
 		}
 
-		if (Std.isOfType(style.alpha, Float) || Std.isOfType(style.alpha, Int)) {
-			var alpha = cast(style.alpha, Float);
-			for (group in dataByGroup) {
-				for (dataRec in group) {
-					dataRec.alpha = alpha;
-				}
-			}
-		} else if (Std.isOfType(style.alpha, Array)) {
-			var alpha:Array<Float> = style.alpha;
-			if (alpha.length == x.length) {
-				var i = 0;
-				for (group in dataByGroup) {
-					for (dataRec in group) {
-						dataRec.alpha = alpha[i];
-						i++;
+		if (style.alpha != null) {
+			switch (style.alpha) {
+				case Global(alpha):
+					for (group in dataByGroup) {
+						for (dataRec in group) {
+							dataRec.alpha = alpha;
+						}
 					}
-				}
-			} else if (alpha.length == uniqueGroupsNum) {
-				for (i in 0...uniqueGroupsNum) {
-					var groupAlpha = alpha[i];
-					for (dataRec in dataByGroup[i]) {
-						dataRec.alpha = groupAlpha;
+				case PerPoint(values):
+					if (values.length == x.length) {
+						var i = 0;
+						for (group in dataByGroup) {
+							for (dataRec in group) {
+								dataRec.alpha = values[i];
+								i++;
+							}
+						}
 					}
-				}
+				case PerGroup(groupValues):
+					for (i in 0...uniqueGroupsNum) {
+						var groupAlpha = groupValues[i];
+						for (dataRec in dataByGroup[i]) {
+							dataRec.alpha = groupAlpha;
+						}
+					}
 			}
 		}
 
 		if (style.borderStyle != null) {
 			if (style.borderStyle.color != null) {
-				if (Std.isOfType(style.borderStyle.color, Int)) {
-					var color = cast(style.borderStyle.color, Int);
-					for (group in dataByGroup) {
-						for (dataRec in group) {
-							dataRec.borderColor = color;
-						}
-					}
-				} else if (Std.isOfType(style.borderStyle.color, Array)) {
-					var color:Array<Int> = style.borderStyle.color;
-					if (color.length == x.length) {
-						var i = 0;
+				switch (style.borderStyle.color) {
+					case Global(color):
 						for (group in dataByGroup) {
 							for (dataRec in group) {
-								dataRec.borderColor = color[i];
-								i++;
+								dataRec.borderColor = color;
 							}
 						}
-					} else if (color.length == uniqueGroupsNum) {
+					case PerPoint(values):
+						if (values.length == x.length) {
+							var i = 0;
+							for (group in dataByGroup) {
+								for (dataRec in group) {
+									dataRec.borderColor = values[i];
+									i++;
+								}
+							}
+						}
+					case PerGroup(groupValues):
 						for (i in 0...uniqueGroupsNum) {
-							var groupColor = color[i];
 							for (dataRec in dataByGroup[i]) {
-								dataRec.borderColor = groupColor;
+								dataRec.borderColor = groupValues[i];
 							}
 						}
-					}
 				}
 			}
 
-			if (Std.isOfType(style.borderStyle.alpha, Float) || Std.isOfType(style.borderStyle.alpha, Int)) {
-				var alpha = cast(style.borderStyle.alpha, Float);
-				for (group in dataByGroup) {
-					for (dataRec in group) {
-						dataRec.borderAlpha = alpha;
-					}
-				}
-			} else if (Std.isOfType(style.borderStyle.alpha, Array)) {
-				var alpha:Array<Float> = style.borderStyle.alpha;
-				if (alpha.length == x.length) {
-					var i = 0;
-					for (group in dataByGroup) {
-						for (dataRec in group) {
-							dataRec.borderAlpha = alpha[i];
-							i++;
+			if (style.borderStyle.alpha != null) {
+				switch (style.borderStyle.alpha) {
+					case Global(alpha):
+						for (group in dataByGroup) {
+							for (dataRec in group) {
+								dataRec.borderAlpha = alpha;
+							}
 						}
-					}
-				} else if (alpha.length == uniqueGroupsNum) {
-					for (i in 0...uniqueGroupsNum) {
-						var groupAlpha = alpha[i];
-						for (dataRec in dataByGroup[i]) {
-							dataRec.borderAlpha = groupAlpha;
+					case PerPoint(values):
+						if (values.length == x.length) {
+							var i = 0;
+							for (group in dataByGroup) {
+								for (dataRec in group) {
+									dataRec.borderAlpha = values[i];
+									i++;
+								}
+							}
 						}
-					}
+					case PerGroup(groupValues):
+						for (i in 0...uniqueGroupsNum) {
+							for (dataRec in dataByGroup[i]) {
+								dataRec.borderAlpha = groupValues[i];
+							}
+						}
 				}
 			}
 
-			if (Std.isOfType(style.borderStyle.thickness, Float) || Std.isOfType(style.borderStyle.thickness, Int)) {
-				var thickness = cast(style.borderStyle.thickness, Float);
-				for (group in dataByGroup) {
-					for (dataRec in group) {
-						dataRec.borderWidth = thickness;
-					}
-				}
-			} else if (Std.isOfType(style.borderStyle.thickness, Array)) {
-				var thickness:Array<Float> = style.borderStyle.thickness;
-				if (thickness.length == x.length) {
-					var i = 0;
-					for (group in dataByGroup) {
-						for (dataRec in group) {
-							dataRec.borderWidth = thickness[i];
-							i++;
+			if (style.borderStyle.thickness != null) {
+				switch (style.borderStyle.thickness) {
+					case Global(thickness):
+						for (group in dataByGroup) {
+							for (dataRec in group) {
+								dataRec.borderWidth = thickness;
+							}
 						}
-					}
-				} else if (thickness.length == uniqueGroupsNum) {
-					for (i in 0...uniqueGroupsNum) {
-						var groupThickness = thickness[i];
-						for (dataRec in dataByGroup[i]) {
-							dataRec.borderWidth = groupThickness;
+					case PerPoint(values):
+						if (values.length == x.length) {
+							var i = 0;
+							for (group in dataByGroup) {
+								for (dataRec in group) {
+									dataRec.borderWidth = values[i];
+									i++;
+								}
+							}
 						}
-					}
+					case PerGroup(groupValues):
+						for (i in 0...uniqueGroupsNum) {
+							for (dataRec in dataByGroup[i]) {
+								dataRec.borderWidth = groupValues[i];
+							}
+						}
 				}
 			}
 		}
@@ -240,7 +247,7 @@ class Bar implements AxisLayer implements DataLayer {
 			if (group.length == maxGroupValues) {
 				continue;
 			}
-			if (Std.isOfType(maxGroup[0].values.x, String)) {
+			if (xAccess.kind == Categoric) {
 				for (dataRec in maxGroup) {
 					var dataRecInGroup = group.filter(d -> {
 						return d.values.x == dataRec.values.x;
@@ -254,7 +261,7 @@ class Bar implements AxisLayer implements DataLayer {
 						height: 0,
 						values: {
 							x: dataRec.values.x,
-							y: 0,
+							y: yAccess.zero(),
 							acc: 0
 						},
 						alpha: 1,
@@ -279,7 +286,7 @@ class Bar implements AxisLayer implements DataLayer {
 						height: 0,
 						values: {
 							y: dataRec.values.y,
-							x: 0,
+							x: xAccess.zero(),
 							acc: 0
 						},
 						alpha: 1,
@@ -292,15 +299,15 @@ class Bar implements AxisLayer implements DataLayer {
 				}
 			}
 		}
-		var prevGroup:Array<BarDataRec> = [];
+		var prevGroup:Array<BarDataRec<Tx, Ty>> = [];
 		for (i => group in dataByGroup) {
 			if (i > 0) {
 				prevGroup = dataByGroup[i - 1];
 			}
 			for (dataRec in group) {
-				if (Std.isOfType(dataRec.values.x, String)) {
+				if (xAccess.kind == Categoric) {
 					var tick = axes.ticksPerInfo[0].filter(x -> {
-						return x.text == dataRec.values.x;
+						return x.text == xAccess.toLabel(dataRec.values.x);
 					})[0];
 					var xCoord = tick.middlePos.x - (spacePerXTick / 2);
 					var yCoord = tick.middlePos.y;
@@ -333,7 +340,7 @@ class Bar implements AxisLayer implements DataLayer {
 					dataRec.coord = new Point(xCoord, yCoord);
 				} else {
 					var tick = axes.ticksPerInfo[1].filter(x -> {
-						return x.text == dataRec.values.y;
+						return x.text == yAccess.toLabel(dataRec.values.y);
 					})[0];
 					var xCoord = tick.middlePos.x;
 					var yCoord = tick.middlePos.y - (spacePerYTick / 2);
@@ -356,7 +363,7 @@ class Bar implements AxisLayer implements DataLayer {
 								v = 0;
 							}
 							yCoord = prevDataRec.coord.y + spacePerGroupY * v;
-						case [null, true, true]: // default to stacked for multiple groups
+						case [null, _, _]: // default to stacked for multiple groups
 							xCoord = calcStackedBarX(dataRec, prevGroup);
 						case [_, true, true]: // default to stacked for multiple groups
 							xCoord = calcStackedBarX(dataRec, prevGroup);
@@ -369,11 +376,11 @@ class Bar implements AxisLayer implements DataLayer {
 		}
 	};
 
-	function calcStackedBarY(dataRec:BarDataRec, prevGroup:Array<BarDataRec>) {
+	function calcStackedBarY(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>) {
 		var prevDataRec = prevGroup.filter(d -> {
 			d.values.x == dataRec.values.x;
 		});
-		var y = cast(dataRec.values.y, Float);
+		var y = yAccess.toNumber(dataRec.values.y);
 		dataRec.values.acc = y;
 		var yCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[1], y, axes.axesInfo[1].tickInfo.zeroIndex, true);
 		var tickBottom = axes.ticksPerInfo[1][axes.axesInfo[1].tickInfo.zeroIndex].middlePos.y;
@@ -394,11 +401,11 @@ class Bar implements AxisLayer implements DataLayer {
 		return yCoord;
 	}
 
-	function calcStackedBarX(dataRec:BarDataRec, prevGroup:Array<BarDataRec>) {
+	function calcStackedBarX(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>) {
 		var prevDataRec = prevGroup.filter(d -> {
 			d.values.y == dataRec.values.y;
 		});
-		var x = cast(dataRec.values.x, Float);
+		var x = xAccess.toNumber(dataRec.values.x);
 		dataRec.values.acc = x;
 		var xCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[0], x, axes.axesInfo[0].tickInfo.zeroIndex, false);
 		var tickLeft = axes.ticksPerInfo[0][axes.axesInfo[0].tickInfo.zeroIndex].middlePos.x;
@@ -418,8 +425,8 @@ class Bar implements AxisLayer implements DataLayer {
 		return xCoord;
 	}
 
-	function calcLayeredBarX(dataRec:BarDataRec) {
-		var xCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[0], dataRec.values.x, axes.axesInfo[0].tickInfo.zeroIndex, false);
+	function calcLayeredBarX(dataRec:BarDataRec<Tx, Ty>) {
+		var xCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[0], xAccess.toNumber(dataRec.values.x), axes.axesInfo[0].tickInfo.zeroIndex, false);
 		var tickLeft = axes.ticksPerInfo[0][axes.axesInfo[0].tickInfo.zeroIndex].middlePos.x;
 		if (Math.isNaN(xCoord)) {
 			xCoord = tickLeft;
@@ -428,8 +435,8 @@ class Bar implements AxisLayer implements DataLayer {
 		return xCoord;
 	}
 
-	function calcLayeredBarY(dataRec:BarDataRec) {
-		var yCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[1], dataRec.values.y, axes.axesInfo[1].tickInfo.zeroIndex, true);
+	function calcLayeredBarY(dataRec:BarDataRec<Tx, Ty>) {
+		var yCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[1], yAccess.toNumber(dataRec.values.y), axes.axesInfo[1].tickInfo.zeroIndex, true);
 		var tickBottom = axes.ticksPerInfo[0][axes.axesInfo[1].tickInfo.zeroIndex].middlePos.y;
 		if (Math.isNaN(yCoord)) {
 			yCoord = tickBottom;

@@ -44,7 +44,8 @@ class TestAxisInfo extends utest.Test {
 	public function testSetAxisInfo_mixedData() {
 		var axisInfo:AxisInfo = {id: "test", rotation: 0};
 		// Assuming mixed data defaults to categorical
-		axisInfo.setAxisInfo(["a", 1, "b", 2]);
+		var mixed:Array<Dynamic> = ["a", 1, "b", 2];
+		axisInfo.setAxisInfo(mixed);
 		Assert.equals(AxisTypes.categorical, axisInfo.type);
 		Assert.isTrue(Std.isOfType(axisInfo.tickInfo, StringTickInfo));
 		var stringTickInfo = cast(axisInfo.tickInfo, StringTickInfo);

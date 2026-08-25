@@ -8,7 +8,7 @@ package hxchart.core.styling;
  * @param color Optional. Color
  */
 @:structInit class BorderStyle {
-	@:optional public var thickness:Any = 1;
-	@:optional public var alpha:Any = 1;
-	@:optional public var color:Any;
+	@:optional public var thickness:StyleValue<Float> = Global(1);
+	@:optional public var alpha:StyleValue<Float> = Global(1);
+	@:optional public var color:StyleValue<Int>;
 }
