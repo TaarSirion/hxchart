@@ -329,9 +329,9 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				yCoord = calcStackedBar(dataRec, prevGroup);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
 				dataRec.width = spacePerGroupX;
-				yCoord = calcLayeredBarY(dataRec);
+				yCoord = calcLayeredBar(dataRec);
 			case [PositionOption.layered(v), true]: // positioning for other layered bars
-				yCoord = calcLayeredBarY(dataRec);
+				yCoord = calcLayeredBar(dataRec);
 				dataRec.width = spacePerGroupX;
 				var prevDataRec = prevGroup.filter(d -> {
 					d.values.x == dataRec.values.x;
@@ -360,9 +360,9 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				xCoord = calcStackedBar(dataRec, prevGroup);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
 				dataRec.height = spacePerGroupY;
-				xCoord = calcLayeredBarX(dataRec);
+				xCoord = calcLayeredBar(dataRec);
 			case [PositionOption.layered(v), true]: // positioning for other layered bars
-				xCoord = calcLayeredBarX(dataRec);
+				xCoord = calcLayeredBar(dataRec);
 				dataRec.height = spacePerGroupY;
 				var prevDataRec = prevGroup.filter(d -> {
 					d.values.y == dataRec.values.y;
@@ -398,14 +398,14 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		}
 		dataRec.values.acc = numericValue;
 		var coord = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, zeroIndex, useY);
-		var tickBottom = useY ? ticksPerInfo[zeroIndex].middlePos.y : ticksPerInfo[zeroIndex].middlePos.x;
+		var tick = useY ? ticksPerInfo[zeroIndex].middlePos.y : ticksPerInfo[zeroIndex].middlePos.x;
 		if (Math.isNaN(coord)) {
-			coord = tickBottom;
+			coord = tick;
 		}
 		if (xAccess.kind == Categoric) {
-			dataRec.height = coord - tickBottom;
+			dataRec.height = coord - tick;
 		} else {
-			dataRec.width = coord - tickBottom;
+			dataRec.width = coord - tick;
 		}
 
 		if (prevDataRec.length > 0) {
@@ -413,31 +413,32 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 			dataRec.values.acc = numericValue + oldVal;
 			var coordOld = TrailCalcs.calcBarCoordinates(ticksPerInfo, oldVal, zeroIndex, useY);
 			if (Math.isNaN(coordOld)) {
-				coordOld = tickBottom;
+				coordOld = tick;
 			}
 			coord = coordOld + (xAccess.kind == Categoric ? dataRec.height : dataRec.width);
 		}
 		return coord;
 	}
 
-	function calcLayeredBarX(dataRec:BarDataRec<Tx, Ty>) {
-		var xCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[0], xAccess.toNumber(dataRec.values.x), axes.axesInfo[0].tickInfo.zeroIndex, false);
-		var tickLeft = axes.ticksPerInfo[0][axes.axesInfo[0].tickInfo.zeroIndex].middlePos.x;
-		if (Math.isNaN(xCoord)) {
-			xCoord = tickLeft;
-		}
-		dataRec.width = xCoord - tickLeft;
-		return xCoord;
-	}
+	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>) {
+		var numericValue:Float = xAccess.kind == Categoric ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
+		final axisIndex:Int = xAccess.kind == Categoric ? 1 : 0;
+		final useY:Bool = xAccess.kind == Categoric;
 
-	function calcLayeredBarY(dataRec:BarDataRec<Tx, Ty>) {
-		var yCoord = TrailCalcs.calcBarCoordinates(axes.ticksPerInfo[1], yAccess.toNumber(dataRec.values.y), axes.axesInfo[1].tickInfo.zeroIndex, true);
-		var tickBottom = axes.ticksPerInfo[0][axes.axesInfo[1].tickInfo.zeroIndex].middlePos.y;
-		if (Math.isNaN(yCoord)) {
-			yCoord = tickBottom;
+		final ticksPerInfo = axes.ticksPerInfo[axisIndex];
+		final zeroIndex = axes.axesInfo[axisIndex].tickInfo.zeroIndex;
+
+		var coord = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, zeroIndex, useY);
+		var tick = useY ? ticksPerInfo[zeroIndex].middlePos.y : ticksPerInfo[zeroIndex].middlePos.x;
+		if (Math.isNaN(coord)) {
+			coord = tick;
 		}
-		dataRec.height = yCoord - tickBottom;
-		return yCoord;
+		if (xAccess.kind == Categoric) {
+			dataRec.height = coord - tick;
+		} else {
+			dataRec.width = coord - tick;
+		}
+		return coord;
 	}
 
 	public function positionAxes(axisInfo:Array<AxisInfo>, style:TrailStyle):Void {
