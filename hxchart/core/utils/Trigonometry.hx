@@ -9,7 +9,7 @@ class Trigonometry {
 	 * 
 	 * @return Point
 	 */
-	public static function positionEndpoint(startPoint:Point, rotation:Int, length:Float) {
+	public static function positionEndpoint(startPoint:Point, rotation:Float, length:Float) {
 		var endPoint = new Point(startPoint.x + length, startPoint.y + 0);
 		var rad = rotation * Math.PI / 180;
 		var s = Math.sin(rad);

@@ -37,6 +37,9 @@ import hxchart.core.data.DataLayer.TrailData;
 					throw new Exception("'x' and 'y' need to be the same length.");
 				}
 			case pie:
+				if (data.x == null && data.y == null) {
+					throw new Exception("No data available. Please set x and y on trailInfo.data.");
+				}
 		}
 	}
 }

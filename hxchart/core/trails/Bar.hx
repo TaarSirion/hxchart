@@ -87,7 +87,6 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		var y = newData.y;
 		var groupsArr = newData.getGroups();
 		var uniqueGroupsNum = 0;
-		dataByGroup = [];
 		for (key in style.groups.keys()) {
 			uniqueGroupsNum++;
 			dataByGroup.push([]);
