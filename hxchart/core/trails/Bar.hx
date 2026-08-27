@@ -1,5 +1,6 @@
 package hxchart.core.trails;
 
+import hxchart.core.tick.Tick;
 import hxchart.core.axis.AxisInfo;
 import hxchart.core.styling.PositionOptions.PositionOption;
 import hxchart.core.styling.TrailStyle;
@@ -239,8 +240,10 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		var useableHeight = axes.ticksPerInfo[1][axes.ticksPerInfo[1].length - 1].middlePos.y - axes.ticksPerInfo[1][0].middlePos.y;
 		var spacePerXTick = (useableWidth / (axes.ticksPerInfo[0].length - 1)) * 2 / 3;
 		var spacePerYTick = (useableHeight / (axes.ticksPerInfo[1].length - 1)) * 2 / 3;
-		var spacePerGroupX = spacePerXTick / dataByGroup.length;
-		var spacePerGroupY = spacePerYTick / dataByGroup.length;
+
+		final useY:Bool = xAccess.kind == Categoric;
+		var spacePerTick = useY ? spacePerXTick : spacePerYTick;
+		var spacePerGroup = spacePerTick / dataByGroup.length;
 
 		var maxGroupValues = dataByGroup.map(g -> g.length).fold((item, result) -> Math.max(item, result), 0);
 		var maxGroup = dataByGroup.filter(g -> g.length == maxGroupValues)[0];
@@ -249,7 +252,7 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 			if (group.length == maxGroupValues) {
 				continue;
 			}
-			if (xAccess.kind == Categoric) {
+			if (useY) {
 				for (dataRec in maxGroup) {
 					var dataRecInGroup = group.filter(d -> {
 						return d.values.x == dataRec.values.x;
@@ -301,23 +304,28 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				}
 			}
 		}
-		// xAccess.kind == Categoric
+
+		final axisIndex:Int = useY ? 1 : 0;
+		final ticksPerInfo = axes.ticksPerInfo[axisIndex];
+		final zeroIndex = axes.axesInfo[axisIndex].tickInfo.zeroIndex;
+
 		var prevGroup:Array<BarDataRec<Tx, Ty>> = [];
 		for (i => group in dataByGroup) {
 			if (i > 0) {
 				prevGroup = dataByGroup[i - 1];
 			}
 			for (dataRec in group) {
-				if (xAccess.kind == Categoric) {
-					calcVerticalBars(dataRec, prevGroup, spacePerXTick, spacePerGroupX, style);
+				if (useY) {
+					calcVerticalBars(dataRec, prevGroup, spacePerTick, spacePerGroup, style, useY, ticksPerInfo, zeroIndex);
 				} else {
-					calcHorizontalBars(dataRec, prevGroup, spacePerYTick, spacePerGroupY, style);
+					calcHorizontalBars(dataRec, prevGroup, spacePerTick, spacePerGroup, style, useY, ticksPerInfo, zeroIndex);
 				}
 			}
 		}
 	};
 
-	function calcVerticalBars(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerXTick:Float, spacePerGroupX:Float, style:TrailStyle) {
+	function calcVerticalBars(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerXTick:Float, spacePerGroupX:Float, style:TrailStyle,
+			useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
 		var tick = axes.ticksPerInfo[0].filter(x -> {
 			return x.text == xAccess.toLabel(dataRec.values.x);
 		})[0];
@@ -326,12 +334,12 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		dataRec.width = spacePerXTick;
 		switch ([style.positionOption, prevGroup.length > 0]) {
 			case [PositionOption.stacked, true]:
-				yCoord = calcStackedBar(dataRec, prevGroup);
+				yCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
 				dataRec.width = spacePerGroupX;
-				yCoord = calcLayeredBar(dataRec);
+				yCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
 			case [PositionOption.layered(v), true]: // positioning for other layered bars
-				yCoord = calcLayeredBar(dataRec);
+				yCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
 				dataRec.width = spacePerGroupX;
 				var prevDataRec = prevGroup.filter(d -> {
 					d.values.x == dataRec.values.x;
@@ -343,12 +351,13 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				}
 				xCoord = prevDataRec.coord.x + spacePerGroupX * v;
 			case _: // default to stacked
-				yCoord = calcStackedBar(dataRec, prevGroup);
+				yCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
 		}
 		dataRec.coord = new Point(xCoord, yCoord);
 	}
 
-	function calcHorizontalBars(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerYTick:Float, spacePerGroupY:Float, style:TrailStyle) {
+	function calcHorizontalBars(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerYTick:Float, spacePerGroupY:Float, style:TrailStyle,
+			useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
 		var tick = axes.ticksPerInfo[1].filter(x -> {
 			return x.text == yAccess.toLabel(dataRec.values.y);
 		})[0];
@@ -357,12 +366,12 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		dataRec.height = spacePerYTick;
 		switch ([style.positionOption, prevGroup.length > 0]) {
 			case [PositionOption.stacked, true]:
-				xCoord = calcStackedBar(dataRec, prevGroup);
+				xCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
 				dataRec.height = spacePerGroupY;
-				xCoord = calcLayeredBar(dataRec);
+				xCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
 			case [PositionOption.layered(v), true]: // positioning for other layered bars
-				xCoord = calcLayeredBar(dataRec);
+				xCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
 				dataRec.height = spacePerGroupY;
 				var prevDataRec = prevGroup.filter(d -> {
 					d.values.y == dataRec.values.y;
@@ -374,20 +383,15 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				}
 				yCoord = prevDataRec.coord.y + spacePerGroupY * v;
 			case _: // default to stacked
-				xCoord = calcStackedBar(dataRec, prevGroup);
+				xCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
 		}
 		dataRec.coord = new Point(xCoord, yCoord);
 	}
 
-	function calcStackedBar(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>) {
-		var numericValue:Float = xAccess.kind == Categoric ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
-		final axisIndex:Int = xAccess.kind == Categoric ? 1 : 0;
-		final useY:Bool = xAccess.kind == Categoric;
+	function calcStackedBar(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
+		var numericValue:Float = useY ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
 
-		final ticksPerInfo = axes.ticksPerInfo[axisIndex];
-		final zeroIndex = axes.axesInfo[axisIndex].tickInfo.zeroIndex;
-
-		var prevDataRec = if (xAccess.kind == Categoric) {
+		var prevDataRec = if (useY) {
 			prevGroup.filter(d -> {
 				d.values.x == dataRec.values.x;
 			});
@@ -402,7 +406,7 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		if (Math.isNaN(coord)) {
 			coord = tick;
 		}
-		if (xAccess.kind == Categoric) {
+		if (useY) {
 			dataRec.height = coord - tick;
 		} else {
 			dataRec.width = coord - tick;
@@ -415,25 +419,20 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 			if (Math.isNaN(coordOld)) {
 				coordOld = tick;
 			}
-			coord = coordOld + (xAccess.kind == Categoric ? dataRec.height : dataRec.width);
+			coord = coordOld + (useY ? dataRec.height : dataRec.width);
 		}
 		return coord;
 	}
 
-	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>) {
-		var numericValue:Float = xAccess.kind == Categoric ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
-		final axisIndex:Int = xAccess.kind == Categoric ? 1 : 0;
-		final useY:Bool = xAccess.kind == Categoric;
-
-		final ticksPerInfo = axes.ticksPerInfo[axisIndex];
-		final zeroIndex = axes.axesInfo[axisIndex].tickInfo.zeroIndex;
+	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>, useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
+		var numericValue:Float = useY ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
 
 		var coord = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, zeroIndex, useY);
 		var tick = useY ? ticksPerInfo[zeroIndex].middlePos.y : ticksPerInfo[zeroIndex].middlePos.x;
 		if (Math.isNaN(coord)) {
 			coord = tick;
 		}
-		if (xAccess.kind == Categoric) {
+		if (useY) {
 			dataRec.height = coord - tick;
 		} else {
 			dataRec.width = coord - tick;
