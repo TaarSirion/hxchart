@@ -433,4 +433,37 @@ class TestBar extends utest.Test {
 		Assert.floatEquals(x_coord_catx1, rec_G2_CatX1.coord.x, 0.01, "G2_CatX1 coord.x");
 		Assert.floatEquals(x_coord_catx2, rec_G2_CatX2.coord.x, 0.01, "G2_CatX2 coord.x");
 	}
+
+	/**
+	 * Regression test: a style without `positionOption` must default to stacked
+	 * instead of crashing on a null enum in the pattern match.
+	 */
+	public function testPositionDataDefaultsToStackedWhenOptionMissing() {
+		// Vertical orientation (like the demo bar chart), no `positionOption` set.
+		var style:TrailStyle = {groups: ["G1" => 0, "G2" => 1], colorPalette: [0x00FF00, 0x0000FF]};
+		var bar = newVerticalBar(style, ["CatX1", "CatX2", "CatX1", "CatX2"], [10.0, 20.0, 15.0, 5.0], ["G1", "G1", "G2", "G2"]);
+		bar.minY = Math.POSITIVE_INFINITY;
+		bar.maxY = Math.NEGATIVE_INFINITY;
+		bar.setData({x: ["CatX1", "CatX2", "CatX1", "CatX2"], y: [10.0, 20.0, 15.0, 5.0], groups: ["G1", "G1", "G2", "G2"]}, style);
+		prepareAxesTicks(bar, ["CatX1", "CatX2"], 200.0, 0, categorical, [0.0, 10.0, 20.0, 30.0], 300.0, 0, linear);
+		bar.positionData(style);
+
+		// Stacked semantics: the second group accumulates on top of the first.
+		var rec_G2_CatX1 = bar.dataByGroup[1][0];
+		Assert.floatEquals(10.0 + 15.0, rec_G2_CatX1.values.acc, 0.01, "G2_CatX1 acc value");
+		Assert.floatEquals(100.0 + 150.0, rec_G2_CatX1.coord.y, 0.01, "G2_CatX1 coord.y");
+
+		// Horizontal orientation, no `positionOption` set.
+		var hStyle:TrailStyle = {groups: ["G1" => 0, "G2" => 1], colorPalette: [0xFF0000, 0x00FF00]};
+		var hBar = newBar(hStyle, [10.0, 20.0, 15.0, 5.0], ["CatY1", "CatY2", "CatY1", "CatY2"], ["G1", "G1", "G2", "G2"]);
+		hBar.minX = Math.POSITIVE_INFINITY;
+		hBar.maxX = Math.NEGATIVE_INFINITY;
+		hBar.setData({x: [10.0, 20.0, 15.0, 5.0], y: ["CatY1", "CatY2", "CatY1", "CatY2"], groups: ["G1", "G1", "G2", "G2"]}, hStyle);
+		prepareAxesTicks(hBar, [0.0, 10.0, 20.0, 30.0], 300.0, 0, linear, ["CatY1", "CatY2"], 100.0, 0, categorical);
+		hBar.positionData(hStyle);
+
+		var rec_G2_CatY1 = hBar.dataByGroup[1][0];
+		Assert.floatEquals(10.0 + 15.0, rec_G2_CatY1.values.acc, 0.01, "G2_CatY1 acc value");
+		Assert.floatEquals(100.0 + 150.0, rec_G2_CatY1.coord.x, 0.01, "G2_CatY1 coord.x");
+	}
 }

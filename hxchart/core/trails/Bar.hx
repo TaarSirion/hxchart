@@ -332,7 +332,11 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		var xCoord = tick.middlePos.x - (spacePerXTick / 2);
 		var yCoord = tick.middlePos.y;
 		dataRec.width = spacePerXTick;
-		switch ([style.positionOption, prevGroup.length > 0]) {
+		// `positionOption` is optional: a missing option must default to stacked
+		// here, since pattern matching a null value against an enum constructor
+		// crashes before the catch-all case is reached.
+		final positionOption = style.positionOption == null ? PositionOption.stacked : style.positionOption;
+		switch ([positionOption, prevGroup.length > 0]) {
 			case [PositionOption.stacked, true]:
 				yCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
@@ -364,7 +368,11 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		var xCoord = tick.middlePos.x;
 		var yCoord = tick.middlePos.y - (spacePerYTick / 2);
 		dataRec.height = spacePerYTick;
-		switch ([style.positionOption, prevGroup.length > 0]) {
+		// `positionOption` is optional: a missing option must default to stacked
+		// here, since pattern matching a null value against an enum constructor
+		// crashes before the catch-all case is reached.
+		final positionOption = style.positionOption == null ? PositionOption.stacked : style.positionOption;
+		switch ([positionOption, prevGroup.length > 0]) {
 			case [PositionOption.stacked, true]:
 				xCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
