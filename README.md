@@ -16,56 +16,65 @@ haxelib install hxchart
 
 ## Usage
 ```
-import hxchart.basics.Chart;
+import hxchart.haxeui.plot.Chart;
 import haxe.ui.Toolkit;
 import haxe.ui.HaxeUIApp;
-import haxe.ui.util.Color;
 public static function main() {
     var app = new HaxeUIApp();
-    // For an easy setup of all charts we set a TrailInfo object.
-    var trailInfo:TrailInfo = {
-			data: {                 // TrailInfos consist of three main components, data
-				xValues: [1, 2, 3],
-				yValues: [1, 2, 3]
-			},
-			axisInfo: [             // axisInfo, containing information of the axes
-				{
-					type: linear
-				},
-				{
-					type: linear
-				}
-			],
-			type: scatter           // and type, setting the chart type to render.
-		};
-    var plot = new Plot(trailInfo); // Then we create the Plot object. This is the container for the trailinfo. Theoretically a plot can consist of more than one trail.
-    plot.left = 0;
-    plot.top = 0;
-    plot.percentWidth = 100; // Using percentageWidth or Height allows for responsive plots.
-    plot.height = 500;
+    // A chart is defined declaratively through a ChartSpec. Axis types are
+    // inferred from the data (Float -> linear, String -> categorical, Date -> date).
+    var chart = new Chart({
+        traces: [{
+            type: scatter,          // scatter | line | bar | pie
+            data: {                 // x/y values share their index; groups are optional
+                x: [1, 2, 3],
+                y: [1, 2, 3]
+            }
+        }]
+    });
+    chart.left = 0;
+    chart.top = 0;
+    chart.percentWidth = 100; // Using percentageWidth or Height allows for responsive charts.
+    chart.height = 500;
     app.ready(function() {
-        app.addComponent(plot);
+        app.addComponent(chart);
         app.start();
     });
 }
 ```
 
-### TrailInfo
-The TrailInfo Object contains these subfields
+### ChartSpec
+The spec is plain serializable data. `SpecTools.normalize` fills all defaults
+(trace ids, axes, styling, groups, palette) in one place.
+
 ```
-- data:TrailData 
-    - xValues:Array<Dynamic>
-    - yValues:Array<Dynamic>
-    - groups:Array<String>
-- type Enum of all chart types.
-- ?axisInfo:AxisInfo This is technically optional, but should always be set for the first trail in a plot. It is an array and needs two entries with at least the type set.
-    - type:AxisTypes
-	- ?axis:Axis Instead of letting the axis get calculated automatically, this will use an existing axis.
-	- ?values:Array<Dynamic> Set the min and max values for the axis. This is only for advanced usage.
-- ?style 
-    - ?colorPalette:Array<Int> Colors to use for the trail. For simpler usage, use `ColorPalettes`.
-	- ?positionOption:PositionOption 
+- traces:Array<TraceSpec<Tx, Ty>> One entry per trail.
+    - type TrailTypes (scatter | line | bar | pie)
+    - data:TrailData
+        - x:Array<Tx>
+        - y:Array<Ty>
+        - ?groups:Array<String> When absent, pie slices are grouped per label and
+          other charts use the single implicit group "1".
+    - ?id:String Stable trace id; defaults to "trace_<index>". Must be unique.
+    - ?style:TrailStyle
+        - ?colorPalette:Array<Int> Colors to use. For simpler usage, use `ColorPalettes`.
+        - ?alpha:StyleValue<Float> Global | PerPoint | PerGroup
+        - ?size:StyleValue<Float>
+        - ?positionOption:PositionOption (bars; defaults to `stacked`)
+        - ?borderStyle:BorderStyle
+    - ?axisIds:Array<String> Axes to use, in order [xAxis, yAxis].
+- ?axes:Array<AxisSpec> Declared axes; absent axes are inferred from the data.
+    - id:String Unique axis id, referenced by `axisIds`.
+    - ?type:AxisTypes Inferred from the trace data when absent.
+    - ?title / ?subTitle
+    - ?rotation:Int Defaults to 0 (first axis) and 90 (second).
+- ?layout:LayoutSpec
+    - ?legend:LegendInfo
+- ?interactions:Array<InteractionSpec> Defaults to [Tooltip]. Tooltip | Zoom | Brush | LegendToggle
 ```
+
+Updating a chart later passes a new spec: `chart.update(spec)` (currently
+rebuilds the chart; incremental updates are on the roadmap).
 
 # Roadmap for features
 - Add grouping for values and a legend displaying the grouping. 

@@ -22,6 +22,7 @@ import hxchart.core.data.DataLayer.TrailData;
 @:structInit class TrailInfo<Tx, Ty> {
 	public var data:TrailData<Tx, Ty>;
 	public final type:TrailTypes;
+	@:optional public var id:String;
 	@:optional public var style:TrailStyle;
 	@:optional public var axisInfo:Null<Array<AxisInfo>>;
 	@:optional public var optimizationInfo:OptimizationInfo;
