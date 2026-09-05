@@ -8,18 +8,11 @@ import hxchart.core.data.ValueAccess;
 import hxchart.core.coordinates.CoordinateSystem;
 import hxchart.core.data.DataLayer;
 
-typedef PieSegment = {
-	anchor1:Point,
-	anchor2:Point,
-	control1:Point,
-	control2:Point
-}
-
 typedef PieData<Tx, Ty> = {
 	values:{
 		x:Tx, y:Ty
 	},
-	segments:Array<PieSegment>,
+	segments:Array<ArcSegment>,
 	startAngle:Float,
 	endAngle:Float,
 	alpha:Float,
@@ -110,56 +103,16 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
 		final center = new Point(centerX, centerY);
 
 		final radius = Math.min(centerX, centerY);
-		for (i => group in dataByGroup) {
-			for (j => dataPoint in group) {
-				var endAngle:Float = ((xAccess.kind == Numeric ? xAccess.toNumber(dataPoint.values.x) : yAccess.toNumber(dataPoint.values.y)) / sumAllPoints) * 360; // angle in degrees
-				if (i == 0 && j == 0) {
-					dataPoint.startAngle = 0;
-					dataPoint.endAngle = endAngle;
-					continue;
-				}
-				dataPoint.startAngle = group[j - 1].endAngle;
-				dataPoint.endAngle = dataPoint.startAngle + endAngle;
 
-				var degAngle = (dataPoint.endAngle - dataPoint.startAngle);
-				var splits = Math.ceil(degAngle / 90);
-				var angleAfterStart = dataPoint.startAngle;
-				dataPoint.segments[splits - 1] = {
-					anchor1: new Point(0, 0),
-					anchor2: new Point(0, 0),
-					control1: new Point(0, 0),
-					control2: new Point(0, 0)
-				};
-				for (i in 0...splits) {
-					var segAngle = degAngle / splits;
-
-					var segStart = Trigonometry.positionEndpoint(center, angleAfterStart, radius);
-					var segEnd = Trigonometry.positionEndpoint(center, angleAfterStart + segAngle, radius);
-
-					var angle = (segAngle * Math.PI / 180);
-
-					var k = 4 / 3 * Math.tan(angle / 4);
-
-					var tx1 = -Math.sin(angleAfterStart * Math.PI / 180);
-					var ty1 = Math.cos(angleAfterStart * Math.PI / 180);
-					var tx2 = Math.sin((angleAfterStart + segAngle) * Math.PI / 180);
-					var ty2 = -Math.cos((angleAfterStart + segAngle) * Math.PI / 180);
-
-					// Control points are offset from endpoints by r * k along the tangent
-					var cp1x = segStart.x + tx1 * radius * k;
-					var cp1y = segStart.y + ty1 * radius * k;
-					var cp2x = segEnd.x + tx2 * radius * k;
-					var cp2y = segEnd.y + ty2 * radius * k;
-
-					dataPoint.segments[i].anchor1 = segStart;
-					dataPoint.segments[i].anchor2 = segEnd;
-					dataPoint.segments[i].control1.x = cp1x;
-					dataPoint.segments[i].control1.y = cp1y;
-					dataPoint.segments[i].control2.x = cp2x;
-					dataPoint.segments[i].control2.y = cp2y;
-
-					angleAfterStart += segAngle;
-				}
+		// All slices share one pie, so the angles accumulate across all groups.
+		var lastAngle:Float = 0;
+		for (group in dataByGroup) {
+			for (dataPoint in group) {
+				final sweepAngle:Float = ((xAccess.kind == Numeric ? xAccess.toNumber(dataPoint.values.x) : yAccess.toNumber(dataPoint.values.y)) / sumAllPoints) * 360; // angle in degrees
+				dataPoint.startAngle = lastAngle;
+				dataPoint.endAngle = lastAngle + sweepAngle;
+				dataPoint.segments = Trigonometry.calculateArc(dataPoint.startAngle, dataPoint.endAngle, center, radius);
+				lastAngle = dataPoint.endAngle;
 			}
 		}
 	}

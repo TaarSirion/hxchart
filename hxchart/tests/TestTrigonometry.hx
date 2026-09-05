@@ -88,4 +88,47 @@ class TestTrigonometry extends Test {
 		Assert.floatEquals(startNegative.x + deltaX, endpoint.x, tolerance, "Start at negative coords: x");
 		Assert.floatEquals(startNegative.y + deltaY, endpoint.y, tolerance, "Start at negative coords: y");
 	}
+
+	function testCalculateArc() {
+		var center:Point = new Point(0.0, 0.0);
+		var radius:Float = 10.0;
+
+		// Quarter arc: single bezier segment, counter-clockwise from (10, 0) to (0, 10).
+		var segments = Trigonometry.calculateArc(0, 90, center, radius);
+		Assert.equals(1, segments.length, "Quarter arc: segment count");
+		Assert.floatEquals(10.0, segments[0].anchor1.x, tolerance, "Quarter arc: anchor1 x");
+		Assert.floatEquals(0.0, segments[0].anchor1.y, tolerance, "Quarter arc: anchor1 y");
+		Assert.floatEquals(0.0, segments[0].anchor2.x, tolerance, "Quarter arc: anchor2 x");
+		Assert.floatEquals(10.0, segments[0].anchor2.y, tolerance, "Quarter arc: anchor2 y");
+
+		// Control points: offset from the anchors by r * k along the tangent, k = 4/3 * tan(angle / 4).
+		var k = 4 / 3 * Math.tan(Math.PI / 8);
+		Assert.floatEquals(10.0, segments[0].control1.x, tolerance, "Quarter arc: control1 x");
+		Assert.floatEquals(radius * k, segments[0].control1.y, tolerance, "Quarter arc: control1 y");
+		Assert.floatEquals(radius * k, segments[0].control2.x, tolerance, "Quarter arc: control2 x");
+		Assert.floatEquals(10.0, segments[0].control2.y, tolerance, "Quarter arc: control2 y");
+
+		// Half arc: split into two quarter segments, anchors chained.
+		segments = Trigonometry.calculateArc(0, 180, center, radius);
+		Assert.equals(2, segments.length, "Half arc: segment count");
+		Assert.floatEquals(10.0, segments[0].anchor1.x, tolerance, "Half arc: anchor1 x");
+		Assert.floatEquals(-10.0, segments[1].anchor2.x, tolerance, "Half arc: anchor2 x");
+		Assert.floatEquals(0.0, segments[1].anchor2.y, tolerance, "Half arc: anchor2 y");
+		Assert.floatEquals(segments[0].anchor2.x, segments[1].anchor1.x, tolerance, "Half arc: chained anchor x");
+		Assert.floatEquals(segments[0].anchor2.y, segments[1].anchor1.y, tolerance, "Half arc: chained anchor y");
+
+		// Full circle: wraps around to the starting point.
+		segments = Trigonometry.calculateArc(0, 360, center, radius);
+		Assert.equals(4, segments.length, "Full circle: segment count");
+		Assert.floatEquals(10.0, segments[3].anchor2.x, tolerance, "Full circle: closing anchor x");
+		Assert.floatEquals(0.0, segments[3].anchor2.y, tolerance, "Full circle: closing anchor y");
+
+		// Off-center arcs keep their position relative to the center.
+		var offCenter:Point = new Point(5.0, 5.0);
+		segments = Trigonometry.calculateArc(0, 90, offCenter, radius);
+		Assert.floatEquals(15.0, segments[0].anchor1.x, tolerance, "Off-center arc: anchor1 x");
+		Assert.floatEquals(5.0, segments[0].anchor1.y, tolerance, "Off-center arc: anchor1 y");
+		Assert.floatEquals(5.0, segments[0].anchor2.x, tolerance, "Off-center arc: anchor2 x");
+		Assert.floatEquals(15.0, segments[0].anchor2.y, tolerance, "Off-center arc: anchor2 y");
+	}
 }
