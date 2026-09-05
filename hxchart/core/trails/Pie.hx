@@ -86,7 +86,16 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
 		positionData(trailInfo.style);
 	}
 
+	/** Number of times `setData` ran; used by reactivity tests. */
+	@:allow(hxchart.tests)
+	public var setDataCalls:Int = 0;
+
+	/** Number of times `positionData` ran; used by reactivity tests. */
+	@:allow(hxchart.tests)
+	public var positionCalls:Int = 0;
+
 	public function setData(newData:TrailData<Tx, Ty>, style:TrailStyle):Void {
+		setDataCalls++;
 		colors = [];
 		dataByGroup = [];
 		sumPerGroup = [];
@@ -254,6 +263,7 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
 	}
 
 	public function positionData(style:TrailStyle):Void {
+		positionCalls++;
 		final centerX = (coordSystem.end.x - coordSystem.start.x) / 2;
 		final centerY = (coordSystem.end.y - coordSystem.start.y) / 2;
 		final center = new Point(centerX, centerY);

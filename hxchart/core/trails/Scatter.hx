@@ -89,7 +89,16 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 	@:allow(hxchart.tests)
 	var maxY:Float = Math.NEGATIVE_INFINITY;
 
+	/** Number of times `setData` ran; used by reactivity tests. */
+	@:allow(hxchart.tests)
+	public var setDataCalls:Int = 0;
+
+	/** Number of times `positionData` ran; used by reactivity tests. */
+	@:allow(hxchart.tests)
+	public var positionCalls:Int = 0;
+
 	public function setData(newData:TrailData<Tx, Ty>, style:TrailStyle) {
+		setDataCalls++;
 		var x = newData.x;
 		var y = newData.y;
 		var groupsArr = newData.getGroups();
@@ -285,6 +294,7 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 	}
 
 	public function positionData(style:TrailStyle) {
+		positionCalls++;
 		if (axes.ticksPerInfo[0].length == 0) {
 			return;
 		}

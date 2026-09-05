@@ -81,7 +81,16 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 	@:allow(hxchart.tests)
 	var maxY:Float = Math.NEGATIVE_INFINITY;
 
+	/** Number of times `setData` ran; used by reactivity tests. */
+	@:allow(hxchart.tests)
+	public var setDataCalls:Int = 0;
+
+	/** Number of times `positionData` ran; used by reactivity tests. */
+	@:allow(hxchart.tests)
+	public var positionCalls:Int = 0;
+
 	public function setData(newData:TrailData<Tx, Ty>, style:TrailStyle) {
+		setDataCalls++;
 		colors = [];
 		dataByGroup = [];
 
@@ -236,6 +245,7 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 	};
 
 	public function positionData(style:TrailStyle):Void {
+		positionCalls++;
 		var useableWidth = axes.ticksPerInfo[0][axes.ticksPerInfo[0].length - 1].middlePos.x - axes.ticksPerInfo[0][0].middlePos.x;
 		var useableHeight = axes.ticksPerInfo[1][axes.ticksPerInfo[1].length - 1].middlePos.y - axes.ticksPerInfo[1][0].middlePos.y;
 		var spacePerXTick = (useableWidth / (axes.ticksPerInfo[0].length - 1)) * 2 / 3;

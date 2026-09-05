@@ -12,6 +12,8 @@ import hxchart.tests.TestAxis;
 import hxchart.tests.TestScatter;
 import hxchart.tests.TestPie;
 import hxchart.tests.TestSpecTools;
+import hxchart.tests.TestSpecDiff;
+import hxchart.tests.TestInvalidation;
 import hxchart.tests.TestTrigonometry;
 import hxchart.tests.TestTrailCalcs;
 import utest.ui.Report;
@@ -23,6 +25,8 @@ class TestAll {
 		runner.addCase(new TestScatter());
 		runner.addCase(new TestPie());
 		runner.addCase(new TestSpecTools());
+		runner.addCase(new TestSpecDiff());
+		runner.addCase(new TestInvalidation());
 		runner.addCase(new TestAxisInfo());
 		runner.addCase(new TestAxis());
 		runner.addCase(new TestLegend());
