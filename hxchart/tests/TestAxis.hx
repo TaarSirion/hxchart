@@ -128,15 +128,17 @@ class TestAxis extends Test {
 		var axis = new Axis(axes, cs);
 		axis.positionStartPoint();
 
-		// X-axis (axisInfoX): zeroIndex=0. zp.x = (0*200/10)+0+10 = 10
-		// Y-axis (axisInfoY_highZero): zeroIndex=5. zp.y = (5*150/10)+0+5 = 75+5 = 80
-		// Title for X-axis: zeroPoint.y (80) > cs.bottom (0) + 12. So newHeight not changed by title. zeroPoint.y remains 80.
+		// X-axis (axisInfoX): zeroIndex=0. zp.x = (0*(200-20)/10)+0+10 = 10
+		// Y-axis (axisInfoY_highZero): zeroIndex=5. tick spacing excludes the
+		// margins: (150 - 2*5)/10 = 14. zp.y = (5*14)+0+5 = 75 -- exactly on
+		// the zero tick, so the axis line passes through it.
+		// Title for X-axis: zeroPoint.y (75) > cs.bottom (0) + 12. So newHeight not changed by title. zeroPoint.y remains 75.
 		Assert.equals(10, axis.zeroPoint.x);
-		Assert.equals(80, axis.zeroPoint.y);
+		Assert.equals(75, axis.zeroPoint.y);
 
 		// axisInfoX: newHeight not changed. start.x = cs.left = 0. length = cs.width = 200
 		Assert.equals(0, axisInfoX.start.x);
-		Assert.equals(80, axisInfoX.start.y);
+		Assert.equals(75, axisInfoX.start.y);
 		Assert.equals(200, axisInfoX.length);
 
 		// axisInfoY_highZero: newHeight not changed. start.y = cs.bottom = 0. length = cs.height = 150

@@ -33,4 +33,20 @@ class TrailStyleTools {
 			case PerGroup(groupValues): groupValues[groupIndex != null ? groupIndex : 0];
 		}
 	}
+
+	/**
+	 * Inverse lookup of the group registry: the name registered at `groupIndex`.
+	 * Returns an empty string when no name matches.
+	 */
+	public static function groupNameFor(groups:Map<String, Int>, groupIndex:Int):String {
+		if (groups == null) {
+			return "";
+		}
+		for (name => index in groups) {
+			if (index == groupIndex) {
+				return name;
+			}
+		}
+		return "";
+	}
 }

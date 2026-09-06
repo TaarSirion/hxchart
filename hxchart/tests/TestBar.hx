@@ -435,6 +435,46 @@ class TestBar extends utest.Test {
 	}
 
 	/**
+	 * Mixed-sign stacking: positive values accumulate upward from the zero
+	 * line, negative values downward; each side keeps its own running sum.
+	 */
+	public function testStackedMixedSigns() {
+		var style:TrailStyle = {groups: ["G1" => 0, "G2" => 1], colorPalette: [0xFF0000, 0x00FF00]};
+		var xTickInfo = new StringTickInfo(["CatX1"]);
+		var yTickInfo = new NumericTickInfo(["min" => [-10.0], "max" => [20.0]]);
+		var xAxisInfo:AxisInfo = {type: categorical, rotation: 0, id: "xcat", tickInfo: xTickInfo};
+		var yAxisInfo:AxisInfo = {type: linear, rotation: 90, id: "ylin", tickInfo: yTickInfo};
+		var trailInfo:TrailInfo<String, Float> = {
+			data: {x: ["CatX1", "CatX1"], y: [10.0, -4.0], groups: ["G1", "G2"]},
+			axisInfo: [xAxisInfo, yAxisInfo],
+			type: TrailTypes.bar,
+			style: style
+		};
+		var coordSystem = new CoordinateSystem();
+		var axes = new Axis([xAxisInfo, yAxisInfo], coordSystem);
+		axes.positionStartPoint();
+		axes.setTicks(false);
+		var bar = new Bar(trailInfo, axes, coordSystem);
+		bar.setData(trailInfo.data, style);
+		bar.positionData(style);
+
+		Assert.equals(2, bar.dataByGroup.length);
+		final g1 = bar.dataByGroup[0][0];
+		final g2 = bar.dataByGroup[1][0];
+
+		// G1 (+10): stacked up from the zero line.
+		Assert.equals(10.0, g1.values.acc);
+		Assert.isTrue(g1.height > 0, "Positive bar extends upward");
+
+		// G2 (-4): its own negative accumulation, drawn below the zero line.
+		Assert.equals(-4.0, g2.values.acc, "Negative values keep their own accumulation");
+		Assert.isTrue(g2.height > 0, "Negative bar has a non-zero extent");
+		// The negative bar's rect sits directly below the zero line, which is
+		// where the positive stack ended.
+		Assert.floatEquals(g1.coord.y - g1.height, g2.coord.y, 0.01, "Negative bar starts at the zero line");
+	}
+
+	/**
 	 * Regression test: a style without `positionOption` must default to stacked
 	 * instead of crashing on a null enum in the pattern match.
 	 */

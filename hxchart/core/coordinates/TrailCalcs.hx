@@ -22,22 +22,43 @@ class TrailCalcs {
 
 	/**
 	 * Calculates the coordinate for a bar in a bar chart.
-	 * It determines the position by interpolating the value between the zero-axis tick
-	 * and the tick corresponding to the given value.
+	 * The value is bracketed between its two neighboring ticks and interpolated,
+	 * so bars on either side of the zero tick (mixed positive/negative values)
+	 * resolve correctly. Values beyond the first/last tick are extrapolated,
+	 * which stacked accumulations can require.
 	 *
 	 * @param ticks An array of `Tick` objects representing the axis ticks.
 	 * @param value The numerical value for which to calculate the bar coordinate.
-	 * @param zeroIndex The index of the tick that represents the zero value on the axis.
 	 * @param useY A boolean indicating whether to calculate for the Y-axis (true) or X-axis (false).
 	 * @return The calculated coordinate (either X or Y) for the bar.
 	 */
-	public static function calcBarCoordinates(ticks:Array<Tick>, value:Float, zeroIndex:Int, useY:Bool) {
-		var largerTicks = ticks.filter(tick -> Std.parseFloat(tick.text) >= value);
-		var max = Std.parseFloat(largerTicks[0].text);
-		var maxIndex = ticks.indexOf(largerTicks[0]);
-		var tickHigh = useY ? ticks[maxIndex].middlePos.y : ticks[maxIndex].middlePos.x;
-		var tickLow = useY ? ticks[zeroIndex].middlePos.y : ticks[zeroIndex].middlePos.x;
-		return transformValueBetweenTicks(tickLow, tickHigh, value, 0, max);
+	public static function calcBarCoordinates(ticks:Array<Tick>, value:Float, useY:Bool) {
+		var highIndex = -1;
+		for (i => tick in ticks) {
+			if (Std.parseFloat(tick.text) >= value) {
+				highIndex = i;
+				break;
+			}
+		}
+		var lowIndex = highIndex - 1;
+		if (highIndex == -1) {
+			// Beyond the last tick (stacked sums can exceed the axis range):
+			// extrapolate from the last two ticks.
+			highIndex = ticks.length - 1;
+			lowIndex = highIndex - 1;
+		} else if (highIndex == 0) {
+			// Below the first tick: extrapolate from the first two.
+			highIndex = lowIndex + 1 <= ticks.length - 1 ? lowIndex + 1 : 0;
+			lowIndex = 0;
+		}
+		final high = Std.parseFloat(ticks[highIndex].text);
+		final low = Std.parseFloat(ticks[lowIndex].text);
+		final posHigh = useY ? ticks[highIndex].middlePos.y : ticks[highIndex].middlePos.x;
+		final posLow = useY ? ticks[lowIndex].middlePos.y : ticks[lowIndex].middlePos.x;
+		if (high == low) {
+			return posHigh;
+		}
+		return transformValueBetweenTicks(posLow, posHigh, value, low, high);
 	}
 
 	/**

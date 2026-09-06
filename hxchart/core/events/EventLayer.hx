@@ -3,16 +3,10 @@ package hxchart.core.events;
 import hxchart.core.utils.Point;
 import hxchart.core.styling.BorderStyle;
 
-@:structInit class EventHandler {
-	@:optional public var hoverHandlers:Array<Any->Void>;
-	@:optional public var clickHandlers:Array<Any->Void>;
-
-	public function new() {
-		hoverHandlers = [];
-		clickHandlers = [];
-	}
-}
-
+/**
+ * Per-trail custom hover/click hooks. The typed event flow lives in
+ * `ChartEvent` / `EventBus`; these hooks remain for custom tooltip content.
+ */
 @:structInit class EventObject {
 	/**
 	 * Coordinates of the event object.

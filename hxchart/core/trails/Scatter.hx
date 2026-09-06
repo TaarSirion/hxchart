@@ -12,6 +12,8 @@ import hxchart.core.optimization.OptimizationType;
 import hxchart.core.utils.Point;
 import hxchart.core.data.DataLayer;
 import hxchart.core.axis.AxisLayer;
+import hxchart.core.interaction.HitTester;
+import hxchart.core.interaction.PickResult;
 import hxchart.core.styling.StyleValue;
 import hxchart.core.data.ValueAccess.ValueAccess;
 import hxchart.core.data.ValueAccess.ValueKind;
@@ -31,7 +33,7 @@ typedef ScatterDataPoint<Tx, Ty> = {
 	allowed:Bool
 }
 
-class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
+class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 	public var coordSystem:CoordinateSystem;
 	public var axes:Axis;
 
@@ -380,5 +382,41 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 			case Numeric:
 				TrailCalcs.calcScatterCoordinates(ticks, yAccess.toNumber(yValue), true);
 		}
+	}
+
+	/**
+	 * Returns the allowed point nearest to `corePoint` whose pixel radius
+	 * (point size + border, scaled into core units) contains it.
+	 */
+	public function pick(corePoint:Point, corePerPixel:Float):Null<PickResult<Tx, Ty>> {
+		var best:Null<PickResult<Tx, Ty>> = null;
+		var bestDist = Math.POSITIVE_INFINITY;
+		for (i => group in dataByGroup) {
+			for (j => dataPoint in group) {
+				if (!dataPoint.allowed) {
+					continue;
+				}
+				final radius = (dataPoint.size + dataPoint.borderThickness) * corePerPixel;
+				final dx = dataPoint.coord.x - corePoint.x;
+				final dy = dataPoint.coord.y - corePoint.y;
+				final distSq = dx * dx + dy * dy;
+				if (distSq <= radius * radius && distSq < bestDist) {
+					bestDist = distSq;
+					best = {
+						traceId: chartInfo.id,
+						pointIndex: j,
+						groupIndex: i,
+						group: TrailStyleTools.groupNameFor(chartInfo.style.groups, i),
+						values: {x: dataPoint.values.x, y: dataPoint.values.y},
+						color: dataPoint.color,
+						alpha: dataPoint.alpha,
+						size: dataPoint.size,
+						borderThickness: dataPoint.borderThickness,
+						corePoint: dataPoint.coord
+					};
+				}
+			}
+		}
+		return best;
 	}
 }

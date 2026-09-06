@@ -11,6 +11,8 @@ import hxchart.core.coordinates.CoordinateSystem;
 import hxchart.core.data.DataLayer;
 import hxchart.core.axis.AxisLayer;
 import hxchart.core.coordinates.TrailCalcs;
+import hxchart.core.interaction.HitTester;
+import hxchart.core.interaction.PickResult;
 import hxchart.core.styling.StyleValue;
 import hxchart.core.data.ValueAccess.ValueAccess;
 import hxchart.core.data.ValueAccess.ValueKind;
@@ -34,7 +36,7 @@ typedef BarDataRec<Tx, Ty> = {
 	allowed:Bool
 }
 
-class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
+class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 	public var coordSystem:CoordinateSystem;
 
 	public var colors:Array<Int>;
@@ -317,7 +319,6 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 
 		final axisIndex:Int = useY ? 1 : 0;
 		final ticksPerInfo = axes.ticksPerInfo[axisIndex];
-		final zeroIndex = axes.axesInfo[axisIndex].tickInfo.zeroIndex;
 
 		var prevGroup:Array<BarDataRec<Tx, Ty>> = [];
 		for (i => group in dataByGroup) {
@@ -326,16 +327,16 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 			}
 			for (dataRec in group) {
 				if (useY) {
-					calcVerticalBars(dataRec, prevGroup, spacePerTick, spacePerGroup, style, useY, ticksPerInfo, zeroIndex);
+					calcVerticalBars(dataRec, i, prevGroup, spacePerTick, spacePerGroup, style, useY, ticksPerInfo);
 				} else {
-					calcHorizontalBars(dataRec, prevGroup, spacePerTick, spacePerGroup, style, useY, ticksPerInfo, zeroIndex);
+					calcHorizontalBars(dataRec, i, prevGroup, spacePerTick, spacePerGroup, style, useY, ticksPerInfo);
 				}
 			}
 		}
 	};
 
-	function calcVerticalBars(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerXTick:Float, spacePerGroupX:Float, style:TrailStyle,
-			useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
+	function calcVerticalBars(dataRec:BarDataRec<Tx, Ty>, groupIndex:Int, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerXTick:Float, spacePerGroupX:Float,
+			style:TrailStyle, useY:Bool, ticksPerInfo:Array<Tick>) {
 		var tick = axes.ticksPerInfo[0].filter(x -> {
 			return x.text == xAccess.toLabel(dataRec.values.x);
 		})[0];
@@ -348,12 +349,12 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		final positionOption = style.positionOption == null ? PositionOption.stacked : style.positionOption;
 		switch ([positionOption, prevGroup.length > 0]) {
 			case [PositionOption.stacked, true]:
-				yCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
+				yCoord = calcStackedBar(dataRec, groupIndex, prevGroup, useY, ticksPerInfo);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
 				dataRec.width = spacePerGroupX;
-				yCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
+				yCoord = calcLayeredBar(dataRec, useY, ticksPerInfo);
 			case [PositionOption.layered(v), true]: // positioning for other layered bars
-				yCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
+				yCoord = calcLayeredBar(dataRec, useY, ticksPerInfo);
 				dataRec.width = spacePerGroupX;
 				var prevDataRec = prevGroup.filter(d -> {
 					d.values.x == dataRec.values.x;
@@ -365,13 +366,13 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				}
 				xCoord = prevDataRec.coord.x + spacePerGroupX * v;
 			case _: // default to stacked
-				yCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
+				yCoord = calcStackedBar(dataRec, groupIndex, prevGroup, useY, ticksPerInfo);
 		}
 		dataRec.coord = new Point(xCoord, yCoord);
 	}
 
-	function calcHorizontalBars(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerYTick:Float, spacePerGroupY:Float, style:TrailStyle,
-			useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
+	function calcHorizontalBars(dataRec:BarDataRec<Tx, Ty>, groupIndex:Int, prevGroup:Array<BarDataRec<Tx, Ty>>, spacePerYTick:Float, spacePerGroupY:Float,
+			style:TrailStyle, useY:Bool, ticksPerInfo:Array<Tick>) {
 		var tick = axes.ticksPerInfo[1].filter(x -> {
 			return x.text == yAccess.toLabel(dataRec.values.y);
 		})[0];
@@ -384,12 +385,12 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		final positionOption = style.positionOption == null ? PositionOption.stacked : style.positionOption;
 		switch ([positionOption, prevGroup.length > 0]) {
 			case [PositionOption.stacked, true]:
-				xCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
+				xCoord = calcStackedBar(dataRec, groupIndex, prevGroup, useY, ticksPerInfo);
 			case [PositionOption.layered(v), false]: // positioning for 1st layered bar
 				dataRec.height = spacePerGroupY;
-				xCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
+				xCoord = calcLayeredBar(dataRec, useY, ticksPerInfo);
 			case [PositionOption.layered(v), true]: // positioning for other layered bars
-				xCoord = calcLayeredBar(dataRec, useY, ticksPerInfo, zeroIndex);
+				xCoord = calcLayeredBar(dataRec, useY, ticksPerInfo);
 				dataRec.height = spacePerGroupY;
 				var prevDataRec = prevGroup.filter(d -> {
 					d.values.y == dataRec.values.y;
@@ -401,61 +402,53 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 				}
 				yCoord = prevDataRec.coord.y + spacePerGroupY * v;
 			case _: // default to stacked
-				xCoord = calcStackedBar(dataRec, prevGroup, useY, ticksPerInfo, zeroIndex);
+				xCoord = calcStackedBar(dataRec, groupIndex, prevGroup, useY, ticksPerInfo);
 		}
 		dataRec.coord = new Point(xCoord, yCoord);
 	}
 
-	function calcStackedBar(dataRec:BarDataRec<Tx, Ty>, prevGroup:Array<BarDataRec<Tx, Ty>>, useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
+	function calcStackedBar(dataRec:BarDataRec<Tx, Ty>, groupIndex:Int, prevGroup:Array<BarDataRec<Tx, Ty>>, useY:Bool, ticksPerInfo:Array<Tick>) {
 		var numericValue:Float = useY ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
 
-		var prevDataRec = if (useY) {
-			prevGroup.filter(d -> {
-				d.values.x == dataRec.values.x;
-			});
-		} else {
-			prevGroup.filter(d -> {
-				d.values.y == dataRec.values.y;
-			});
-		}
-		dataRec.values.acc = numericValue;
-		var coord = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, zeroIndex, useY);
-		var tick = useY ? ticksPerInfo[zeroIndex].middlePos.y : ticksPerInfo[zeroIndex].middlePos.x;
-		if (Math.isNaN(coord)) {
-			coord = tick;
-		}
-		if (useY) {
-			dataRec.height = coord - tick;
-		} else {
-			dataRec.width = coord - tick;
-		}
-
-		if (prevDataRec.length > 0) {
-			var oldVal = prevDataRec[0].values.acc;
-			dataRec.values.acc = numericValue + oldVal;
-			var coordOld = TrailCalcs.calcBarCoordinates(ticksPerInfo, oldVal, zeroIndex, useY);
-			if (Math.isNaN(coordOld)) {
-				coordOld = tick;
+		// Mixed-sign stacking: positive values accumulate upward from the zero
+		// line, negative values downward; each side keeps its own running sum
+		// for the category across the previous groups.
+		var base:Float = 0;
+		for (g in 0...groupIndex) {
+			for (rec in dataByGroup[g]) {
+				final sameCategory = useY ? rec.values.x == dataRec.values.x : rec.values.y == dataRec.values.y;
+				if (!sameCategory) {
+					continue;
+				}
+				final v = useY ? yAccess.toNumber(rec.values.y) : xAccess.toNumber(rec.values.x);
+				if ((numericValue < 0 && v < 0) || (numericValue >= 0 && v >= 0)) {
+					base += v;
+				}
 			}
-			coord = coordOld + (useY ? dataRec.height : dataRec.width);
 		}
-		return coord;
+		dataRec.values.acc = base + numericValue;
+
+		final posBase = TrailCalcs.calcBarCoordinates(ticksPerInfo, base, useY);
+		final posAcc = TrailCalcs.calcBarCoordinates(ticksPerInfo, base + numericValue, useY);
+		if (useY) {
+			dataRec.height = Math.abs(posAcc - posBase);
+			return Math.max(posBase, posAcc);
+		}
+		dataRec.width = Math.abs(posAcc - posBase);
+		return Math.max(posBase, posAcc);
 	}
 
-	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>, useY:Bool, ticksPerInfo:Array<Tick>, zeroIndex:Int) {
+	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>, useY:Bool, ticksPerInfo:Array<Tick>) {
 		var numericValue:Float = useY ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
 
-		var coord = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, zeroIndex, useY);
-		var tick = useY ? ticksPerInfo[zeroIndex].middlePos.y : ticksPerInfo[zeroIndex].middlePos.x;
-		if (Math.isNaN(coord)) {
-			coord = tick;
-		}
+		final posZero = TrailCalcs.calcBarCoordinates(ticksPerInfo, 0, useY);
+		final posValue = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, useY);
 		if (useY) {
-			dataRec.height = coord - tick;
-		} else {
-			dataRec.width = coord - tick;
+			dataRec.height = Math.abs(posValue - posZero);
+			return Math.max(posZero, posValue);
 		}
-		return coord;
+		dataRec.width = Math.abs(posValue - posZero);
+		return Math.max(posZero, posValue);
 	}
 
 	public function positionAxes(axisInfo:Array<AxisInfo>, style:TrailStyle):Void {
@@ -470,4 +463,61 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> {
 		axes.setTicks(false);
 		positionData(style);
 	};
+
+	/**
+	 * Returns the bar whose core-space rectangle contains `corePoint`. Bar
+	 * records use `coord` as the bottom-left corner with `width`/`height`
+	 * extending right/up, in both orientations.
+	 */
+	public function pick(corePoint:Point, corePerPixel:Float):Null<PickResult<Tx, Ty>> {
+		final useY = xAccess.kind == Categoric; // vertical bars
+		for (i => group in dataByGroup) {
+			for (j => dataRec in group) {
+				if (!dataRec.allowed) {
+					continue;
+				}
+				// Bars extend BACK from the recorded coord toward the zero line:
+				// vertical bars downward from coord.y, horizontal bars leftward
+				// from coord.x. Normalized, since negative values produce
+				// negative widths/heights.
+				var xMin = dataRec.coord.x;
+				var xMax = dataRec.coord.x + dataRec.width;
+				var yMin = dataRec.coord.y;
+				var yMax = dataRec.coord.y + dataRec.height;
+				if (useY) {
+					yMin = dataRec.coord.y - dataRec.height;
+					yMax = dataRec.coord.y;
+				} else {
+					xMin = dataRec.coord.x - dataRec.width;
+					xMax = dataRec.coord.x;
+				}
+				if (xMax < xMin) {
+					final tmp = xMin;
+					xMin = xMax;
+					xMax = tmp;
+				}
+				if (yMax < yMin) {
+					final tmp = yMin;
+					yMin = yMax;
+					yMax = tmp;
+				}
+				final inside = corePoint.x >= xMin && corePoint.x <= xMax && corePoint.y >= yMin && corePoint.y <= yMax;
+				if (inside) {
+					return {
+						traceId: trailInfo.id,
+						pointIndex: j,
+						groupIndex: i,
+						group: TrailStyleTools.groupNameFor(trailInfo.style.groups, i),
+						values: {x: dataRec.values.x, y: dataRec.values.y},
+						color: dataRec.color,
+						alpha: dataRec.alpha,
+						size: null,
+						borderThickness: dataRec.borderWidth,
+						corePoint: dataRec.coord
+					};
+				}
+			}
+		}
+		return null;
+	}
 }

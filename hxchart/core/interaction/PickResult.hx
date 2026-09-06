@@ -1,0 +1,35 @@
+package hxchart.core.interaction;
+
+import hxchart.core.utils.Point;
+
+/**
+ * Result of a hit test: identifies the picked element and carries the data
+ * needed to render a tooltip.
+ *
+ * Core hit testers fill the identity fields (trace/point/group); the renderer
+ * that owns the element enriches the result with the visual fields.
+ * @param traceId Id of the trail the element belongs to.
+ * @param pointIndex Index of the element within its group's data.
+ * @param groupIndex Index of the element's group.
+ * @param group Name of the element's group.
+ * @param values The picked element's x/y values, with the trail's actual type
+ *   parameters (Float/String/Date).
+ * @param color Optional. Fill color of the element.
+ * @param alpha Optional. Fill alpha of the element.
+ * @param size Optional. Point size of the element (scatter only).
+ * @param borderThickness Optional.
+ * @param corePoint Optional. Core-space anchor of the hover (element position
+ *   or interpolated line anchor).
+ */
+typedef PickResult<Tx, Ty> = {
+	traceId:String,
+	pointIndex:Int,
+	groupIndex:Int,
+	group:String,
+	values:{x:Tx, y:Ty},
+	?color:Int,
+	?alpha:Float,
+	?size:Float,
+	?borderThickness:Float,
+	?corePoint:Point
+}

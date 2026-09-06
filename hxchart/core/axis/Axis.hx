@@ -161,13 +161,17 @@ class Axis {
 			switch (rotation) {
 				case 0:
 					if (xaxesNum == 0) {
-						this.zeroPoint.x = info.tickInfo.zeroIndex * width / (info.tickInfo.tickNum - 1) + coordSystem.start.x + info.tickMargin;
+						// The zero point must sit exactly on the zero tick, so
+						// the spacing matches the tick layout (margins excluded).
+						final tickPos = (width - 2 * info.tickMargin) / (info.tickInfo.tickNum - 1);
+						this.zeroPoint.x = info.tickInfo.zeroIndex * tickPos + coordSystem.start.x + info.tickMargin;
 					}
 					info.length = width;
 					xaxesNum++;
 				case 90:
 					if (yaxesNum == 0) {
-						this.zeroPoint.y = info.tickInfo.zeroIndex * height / (info.tickInfo.tickNum - 1) + coordSystem.start.y + info.tickMargin;
+						final tickPos = (height - 2 * info.tickMargin) / (info.tickInfo.tickNum - 1);
+						this.zeroPoint.y = info.tickInfo.zeroIndex * tickPos + coordSystem.start.y + info.tickMargin;
 					}
 					info.length = height;
 					yaxesNum++;

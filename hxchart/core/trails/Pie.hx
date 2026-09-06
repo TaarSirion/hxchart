@@ -4,6 +4,8 @@ import hxchart.core.utils.Trigonometry;
 import hxchart.core.utils.Point;
 import hxchart.core.styling.TrailStyle;
 import hxchart.core.styling.StyleValue;
+import hxchart.core.interaction.HitTester;
+import hxchart.core.interaction.PickResult;
 import haxe.Exception;
 import hxchart.core.data.ValueAccess;
 import hxchart.core.coordinates.CoordinateSystem;
@@ -24,7 +26,7 @@ typedef PieData<Tx, Ty> = {
 	allowed:Bool
 }
 
-class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
+class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 	public var coordSystem:CoordinateSystem;
 
 	public var colors:Array<Int>;
@@ -32,6 +34,10 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
 	public var trailInfo:TrailInfo<Tx, Ty>;
 
 	public var dataByGroup:Array<Array<PieData<Tx, Ty>>> = [];
+
+	/** Center and radius of the pie in core coordinates, set by `positionData`. */
+	var pieCenter:Point;
+	var pieRadius:Float = 0;
 
 	var xAccess:ValueAccess<Tx>;
 	var yAccess:ValueAccess<Ty>;
@@ -270,6 +276,10 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
 
 		final radius = Math.min(centerX, centerY);
 
+		// Kept for hit testing (wedge picks).
+		pieCenter = center;
+		pieRadius = radius;
+
 		// All slices share one pie, so the angles accumulate across all groups.
 		var lastAngle:Float = 0;
 		for (group in dataByGroup) {
@@ -281,5 +291,63 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> {
 				lastAngle = dataPoint.endAngle;
 			}
 		}
+	}
+
+	/**
+	 * Core-space anchor of a slice: the middle of the wedge at half radius.
+	 */
+	public function sliceAnchor(groupIndex:Int, pointIndex:Int):Point {
+		if (pieCenter == null) {
+			return new Point(0, 0);
+		}
+		final group = dataByGroup[groupIndex];
+		if (group == null || group[pointIndex] == null) {
+			return new Point(pieCenter.x, pieCenter.y);
+		}
+		final dataPoint = group[pointIndex];
+		final midAngle = (dataPoint.startAngle + dataPoint.endAngle) / 2 * Math.PI / 180;
+		return new Point(pieCenter.x + Math.cos(midAngle) * pieRadius / 2, pieCenter.y + Math.sin(midAngle) * pieRadius / 2);
+	}
+
+	/**
+	 * Returns the slice whose wedge contains `corePoint`, or null when the
+	 * point lies outside the pie circle.
+	 */
+	public function pick(corePoint:Point, corePerPixel:Float):Null<PickResult<Tx, Ty>> {
+		if (pieCenter == null) {
+			return null;
+		}
+		final dx = corePoint.x - pieCenter.x;
+		final dy = corePoint.y - pieCenter.y;
+		if (dx * dx + dy * dy > pieRadius * pieRadius) {
+			return null;
+		}
+		var angle = Math.atan2(dy, dx) * 180 / Math.PI;
+		if (angle < 0) {
+			angle += 360;
+		}
+		for (i => group in dataByGroup) {
+			for (j => dataPoint in group) {
+				if (!dataPoint.allowed) {
+					continue;
+				}
+				if (angle >= dataPoint.startAngle && angle < dataPoint.endAngle) {
+					final anchor = sliceAnchor(i, j);
+					return {
+						traceId: trailInfo.id,
+						pointIndex: j,
+						groupIndex: i,
+						group: TrailStyleTools.groupNameFor(trailInfo.style.groups, i),
+						values: {x: dataPoint.values.x, y: dataPoint.values.y},
+						color: dataPoint.color,
+						alpha: dataPoint.alpha,
+						size: null,
+						borderThickness: dataPoint.borderThickness,
+						corePoint: anchor
+					};
+				}
+			}
+		}
+		return null;
 	}
 }
