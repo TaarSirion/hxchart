@@ -6,6 +6,7 @@ import hxchart.core.spec.NormalizedChart;
 import hxchart.core.spec.SpecTools;
 import hxchart.core.spec.InteractionSpec;
 import hxchart.core.axis.AxisTypes;
+import hxchart.core.events.EventLayer.EventInfo;
 import hxchart.core.trails.TrailTypes;
 import hxchart.core.styling.StyleValue;
 import hxchart.core.styling.PositionOptions.PositionOption;
@@ -144,6 +145,24 @@ class TestSpecTools extends utest.Test {
 			interactions: [Zoom(["nope"])]
 		};
 		Assert.raises(() -> SpecTools.normalize(spec), Exception, "Zoom on an unknown axis must throw");
+	}
+
+	public function testEventsPropagateToTrailInfo() {
+		final events:EventInfo = {onHover: ev -> ev};
+		var spec:ChartSpec<Float, Float> = {
+			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}, events: events}]
+		};
+		final trail = SpecTools.normalize(spec).trails[0];
+		Assert.equals(events, trail.events, "Trace events are carried into the normalized trail info");
+		Assert.equals(events.onHover, trail.events.onHover, "The onHover hook is the same instance");
+	}
+
+	public function testEventsDefaultToNull() {
+		var spec:ChartSpec<Float, Float> = {
+			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
+		};
+		final trail = SpecTools.normalize(spec).trails[0];
+		Assert.isNull(trail.events, "Traces without events normalize to a null events field");
 	}
 
 	public function testInvalidSpecsThrow() {

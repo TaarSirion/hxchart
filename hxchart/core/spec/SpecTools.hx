@@ -44,6 +44,7 @@ class SpecTools {
 				type: trace.type,
 				axisInfo: resolveAxisPair(trace, axes.order, axes.infos),
 				style: trace.style == null ? {} : trace.style,
+				events: trace.events,
 				id: id
 			};
 			trailInfo.validate();

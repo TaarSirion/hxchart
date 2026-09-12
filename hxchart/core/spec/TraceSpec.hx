@@ -1,6 +1,7 @@
 package hxchart.core.spec;
 
 import hxchart.core.data.DataLayer.TrailData;
+import hxchart.core.events.EventLayer.EventInfo;
 import hxchart.core.styling.TrailStyle;
 import hxchart.core.trails.TrailTypes;
 
@@ -12,6 +13,9 @@ import hxchart.core.trails.TrailTypes;
  * @param style Optional. Trail style; defaults are filled by `SpecTools.normalize`.
  * @param axisIds Optional. Axes this trace uses, in order `[xAxis, yAxis]`.
  *   Defaults to the first two declared axes (or the inferred `"x"`/`"y"` pair).
+ * @param events Optional. Per-trail hover/click hooks. When `onHover` supplies
+ *   `render` (or `customHoverRender` is set) its component becomes the tooltip
+ *   content; otherwise the standard x/y/group tooltip is shown.
  */
 @:structInit class TraceSpec<Tx, Ty> {
 	public var type:TrailTypes;
@@ -19,4 +23,5 @@ import hxchart.core.trails.TrailTypes;
 	@:optional public var id:String;
 	@:optional public var style:TrailStyle;
 	@:optional public var axisIds:Array<String>;
+	@:optional public var events:EventInfo;
 }
