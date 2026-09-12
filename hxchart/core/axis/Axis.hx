@@ -7,6 +7,7 @@ import hxchart.core.utils.Point;
 import hxchart.core.tick.Tick;
 import hxchart.core.utils.CompassOrientation;
 import hxchart.core.tickinfo.StringTickInfo;
+import hxchart.core.tickinfo.NumericTickInfo;
 import hxchart.core.tickinfo.DateTickInfo;
 import hxchart.core.coordinates.CoordinateSystem;
 
@@ -36,6 +37,12 @@ class Axis {
 
 			var labelPosition:CompassOrientation = S;
 			var tickPos = (info.length - 2 * info.tickMargin) / (tickNum - 1);
+			// Numeric axes position ticks by VALUE fraction: the domain maps
+			// linearly onto the tick span, so zoom/pan anchors stay exactly
+			// under the cursor. Evenly spaced labels resolve to the same
+			// positions as the index-based layout.
+			final numeric = Std.isOfType(tickInfo, NumericTickInfo) ? cast(tickInfo, NumericTickInfo) : null;
+			final numericLinear = numeric != null && numeric.max != numeric.min;
 			switch (info.rotation) {
 				case 0:
 					labelPosition = S;
@@ -57,7 +64,12 @@ class Axis {
 				} else {
 					tick = new Tick(false, info.rotation);
 				}
-				var tickPoint = Trigonometry.positionEndpoint(info.start, info.rotation, info.tickMargin + j * tickPos);
+				var offset = info.tickMargin + j * tickPos;
+				if (numericLinear) {
+					final fraction = (Std.parseFloat(tickInfo.labels[j]) - numeric.min) / (numeric.max - numeric.min);
+					offset = info.tickMargin + fraction * (info.length - 2 * info.tickMargin);
+				}
+				var tickPoint = Trigonometry.positionEndpoint(info.start, info.rotation, offset);
 				tick.middlePos = tickPoint;
 				if (tickInfo.zeroIndex == j && !info.showZeroTick) {
 					tick.hidden = true;
@@ -148,6 +160,25 @@ class Axis {
 	/**
 	 * Positions the startpoints of the axes according to the other axes, titles and margins.
 	 */
+	/**
+	 * Core-space offset (along the axis) of the zero tick: for numeric tick
+	 * infos the value-fraction of 0 (clamped to the tick span when zero lies
+	 * outside the domain), for others the zeroIndex slot.
+	 */
+	static function zeroPositionOf(info:AxisInfo, length:Float, isFirst:Bool):Float {
+		final tickSpan = length - 2 * info.tickMargin;
+		if (isFirst && Std.isOfType(info.tickInfo, NumericTickInfo)) {
+			final numeric = cast(info.tickInfo, NumericTickInfo);
+			if (numeric.max != numeric.min) {
+				var fraction = (0 - numeric.min) / (numeric.max - numeric.min);
+				fraction = fraction < 0 ? 0 : (fraction > 1 ? 1 : fraction);
+				return info.tickMargin + fraction * tickSpan;
+			}
+		}
+		final tickPos = tickSpan / (info.tickInfo.tickNum - 1);
+		return info.tickMargin + info.tickInfo.zeroIndex * tickPos;
+	}
+
 	public function positionStartPoint() {
 		var width = coordSystem.end.x - coordSystem.start.x;
 		var height = coordSystem.end.y - coordSystem.start.y;
@@ -161,17 +192,16 @@ class Axis {
 			switch (rotation) {
 				case 0:
 					if (xaxesNum == 0) {
-						// The zero point must sit exactly on the zero tick, so
-						// the spacing matches the tick layout (margins excluded).
-						final tickPos = (width - 2 * info.tickMargin) / (info.tickInfo.tickNum - 1);
-						this.zeroPoint.x = info.tickInfo.zeroIndex * tickPos + coordSystem.start.x + info.tickMargin;
+						// The zero point must sit exactly on the zero tick. For
+						// numeric axes that is the value-fraction of 0 (clamped
+						// to the plot edge when zero is outside the domain).
+						this.zeroPoint.x = zeroPositionOf(info, width, xaxesNum == 0);
 					}
 					info.length = width;
 					xaxesNum++;
 				case 90:
 					if (yaxesNum == 0) {
-						final tickPos = (height - 2 * info.tickMargin) / (info.tickInfo.tickNum - 1);
-						this.zeroPoint.y = info.tickInfo.zeroIndex * tickPos + coordSystem.start.y + info.tickMargin;
+						this.zeroPoint.y = zeroPositionOf(info, height, yaxesNum == 0);
 					}
 					info.length = height;
 					yaxesNum++;

@@ -33,32 +33,20 @@ class TrailCalcs {
 	 * @return The calculated coordinate (either X or Y) for the bar.
 	 */
 	public static function calcBarCoordinates(ticks:Array<Tick>, value:Float, useY:Bool) {
-		var highIndex = -1;
-		for (i => tick in ticks) {
-			if (Std.parseFloat(tick.text) >= value) {
-				highIndex = i;
-				break;
-			}
+		if (ticks.length == 0) {
+			return Math.NaN;
 		}
-		var lowIndex = highIndex - 1;
-		if (highIndex == -1) {
-			// Beyond the last tick (stacked sums can exceed the axis range):
-			// extrapolate from the last two ticks.
-			highIndex = ticks.length - 1;
-			lowIndex = highIndex - 1;
-		} else if (highIndex == 0) {
-			// Below the first tick: extrapolate from the first two.
-			highIndex = lowIndex + 1 <= ticks.length - 1 ? lowIndex + 1 : 0;
-			lowIndex = 0;
+		// The domain maps linearly onto the tick span, so values outside the
+		// axis range (stacked sums, zero outside a zoomed domain) extrapolate
+		// naturally instead of clamping.
+		final vFirst = Std.parseFloat(ticks[0].text);
+		final vLast = Std.parseFloat(ticks[ticks.length - 1].text);
+		final posFirst = useY ? ticks[0].middlePos.y : ticks[0].middlePos.x;
+		final posLast = useY ? ticks[ticks.length - 1].middlePos.y : ticks[ticks.length - 1].middlePos.x;
+		if (vLast == vFirst) {
+			return posFirst;
 		}
-		final high = Std.parseFloat(ticks[highIndex].text);
-		final low = Std.parseFloat(ticks[lowIndex].text);
-		final posHigh = useY ? ticks[highIndex].middlePos.y : ticks[highIndex].middlePos.x;
-		final posLow = useY ? ticks[lowIndex].middlePos.y : ticks[lowIndex].middlePos.x;
-		if (high == low) {
-			return posHigh;
-		}
-		return transformValueBetweenTicks(posLow, posHigh, value, low, high);
+		return posFirst + (value - vFirst) / (vLast - vFirst) * (posLast - posFirst);
 	}
 
 	/**
@@ -72,31 +60,34 @@ class TrailCalcs {
 	 * @return The calculated coordinate (either X or Y) for the scatter plot point.
 	 */
 	public static function calcScatterCoordinates(ticks:Array<Tick>, value:Float, useY:Bool) {
-		var largerTicks = ticks.filter(tick -> Std.parseFloat(tick.text) >= value);
-		var max = Std.parseFloat(largerTicks[0].text);
-		var maxIndex = ticks.indexOf(largerTicks[0]);
-		var minIndex = maxIndex == 0 ? 0 : maxIndex - 1;
-		var min = Std.parseFloat(ticks[minIndex].text);
-		if (max == min) {
-			return useY ? ticks[minIndex].middlePos.y : ticks[minIndex].middlePos.x;
+		if (ticks.length == 0) {
+			return null;
 		}
-		var tickLow = useY ? ticks[minIndex].middlePos.y : ticks[minIndex].middlePos.x;
-		var tickHigh = useY ? largerTicks[0].middlePos.y : largerTicks[0].middlePos.x;
-		return transformValueBetweenTicks(tickLow, tickHigh, value, min, max);
+		// The domain maps linearly onto the tick span (value-based tick
+		// positioning), so the position of a value interpolates between the
+		// first and last tick. Values outside the axis range (zoom/pan can move
+		// the domain away from the data) EXTRAPOLATE: the caller decides
+		// visibility (scatter points hide, line polylines clip at the plot
+		// rect).
+		final vFirst = Std.parseFloat(ticks[0].text);
+		final vLast = Std.parseFloat(ticks[ticks.length - 1].text);
+		final posFirst = useY ? ticks[0].middlePos.y : ticks[0].middlePos.x;
+		final posLast = useY ? ticks[ticks.length - 1].middlePos.y : ticks[ticks.length - 1].middlePos.x;
+		if (vLast == vFirst) {
+			return posFirst;
+		}
+		return posFirst + (value - vFirst) / (vLast - vFirst) * (posLast - posFirst);
 	}
 
-	/**
-	 * Calculates the coordinate for a point on a date axis.
-	 * It determines the position by interpolating the value between the two nearest ticks
-	 * that bracket the given date, using the tick timestamps (`tick.num`).
-	 *
-	 * @param ticks An array of `Tick` objects representing the axis ticks.
-	 * @param value The date value for which to calculate the coordinate.
-	 * @param useY A boolean indicating whether to calculate for the Y-axis (true) or X-axis (false).
-	 * @return The calculated coordinate (either X or Y).
-	 */
 	public static function calcDateScatterCoordinates(ticks:Array<Tick>, value:Date, useY:Bool) {
 		var v = value.getTime();
+		if (ticks.length == 0) {
+			return null;
+		}
+		// Outside the axis range (zoom/pan): the caller hides such points.
+		if (v < ticks[0].num || v > ticks[ticks.length - 1].num) {
+			return null;
+		}
 		var largerTicks = ticks.filter(tick -> tick.num >= v);
 		var max = largerTicks[0].num;
 		var maxIndex = ticks.indexOf(largerTicks[0]);
@@ -118,6 +109,55 @@ class TrailCalcs {
 	 * @return A `Point` object representing the middle position (x, y) of the matching tick,
 	 *         or `null` if no tick matches the given value.
 	 */
+	/**
+	 * Clips the segment (ax, ay) - (bx, by) against the rectangle
+	 * [xMin, xMax] x [yMin, yMax] (Liang-Barsky). Returns the clipped
+	 * endpoints, or null when the segment lies entirely outside.
+	 */
+	public static function clipSegmentToRect(ax:Float, ay:Float, bx:Float, by:Float, xMin:Float, xMax:Float, yMin:Float,
+			yMax:Float):Null<{ax:Float, ay:Float, bx:Float, by:Float}> {
+		var t0 = 0.0;
+		var t1 = 1.0;
+		final dx = bx - ax;
+		final dy = by - ay;
+		final edges = [
+			{p: -dx, q: ax - xMin}, // left
+			{p: dx, q: xMax - ax}, // right
+			{p: -dy, q: ay - yMin}, // bottom
+			{p: dy, q: yMax - ay} // top
+		];
+		for (edge in edges) {
+			if (edge.p == 0) {
+				if (edge.q < 0) {
+					return null; // parallel and outside
+				}
+				continue;
+			}
+			final t = edge.q / edge.p;
+			if (edge.p < 0) {
+				if (t > t1) {
+					return null;
+				}
+				if (t > t0) {
+					t0 = t;
+				}
+			} else {
+				if (t < t0) {
+					return null;
+				}
+				if (t < t1) {
+					t1 = t;
+				}
+			}
+		}
+		return {
+			ax: ax + t0 * dx,
+			ay: ay + t0 * dy,
+			bx: ax + t1 * dx,
+			by: ay + t1 * dy
+		};
+	}
+
 	public static function getCategoricPosFromTick(value:String, ticks:Array<Tick>):Point {
 		var ticksFiltered = ticks.filter(x -> {
 			return x.text == value;

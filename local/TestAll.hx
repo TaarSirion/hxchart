@@ -16,6 +16,7 @@ import hxchart.tests.TestSpecDiff;
 import hxchart.tests.TestInvalidation;
 import hxchart.tests.TestHitTester;
 import hxchart.tests.TestEventBus;
+import hxchart.tests.TestZoomTools;
 import hxchart.tests.TestTrigonometry;
 import hxchart.tests.TestTrailCalcs;
 import utest.ui.Report;
@@ -31,6 +32,7 @@ class TestAll {
 		runner.addCase(new TestInvalidation());
 		runner.addCase(new TestHitTester());
 		runner.addCase(new TestEventBus());
+		runner.addCase(new TestZoomTools());
 		runner.addCase(new TestAxisInfo());
 		runner.addCase(new TestAxis());
 		runner.addCase(new TestLegend());

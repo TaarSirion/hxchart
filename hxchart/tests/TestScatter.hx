@@ -218,9 +218,10 @@ class TestScatter extends Test {
 	function testCalcXCoord_FloatValue_OutsideLower() {
 		var scatter = numericScatter();
 		var ticks:Array<Tick> = [createTick("10", 100), createTick("20", 200)];
+		// Outside the axis range: the linear map extrapolates (the caller
+		// clips against the plot area).
 		var result = scatter.calcXCoord(5.0, ticks);
-		Assert.notNull(result, "Result should not be null for outside lower");
-		Assert.floatEquals(100.0, result, 0.001);
+		Assert.floatEquals(50.0, result, 0.001);
 	}
 
 	function testCalcXCoord_FloatValue_OutsideUpper_MaxTickValue() {
@@ -261,8 +262,8 @@ class TestScatter extends Test {
 		Assert.notNull(result1, "Result should not be null for single tick, value equals tick");
 		Assert.floatEquals(50.0, result1, 0.001, "Failed for single tick, value equals tick");
 
+		// A single tick gives no direction: the value snaps to the tick.
 		var result2 = scatter.calcXCoord(2.0, ticks);
-		Assert.notNull(result2, "Result should not be null for single tick, value less than tick");
-		Assert.floatEquals(50.0, result2, 0.001, "Failed for single tick, value less than tick");
+		Assert.floatEquals(50.0, result2, 0.001, "Single tick degenerates to the tick position");
 	}
 }

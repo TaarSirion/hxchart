@@ -428,8 +428,15 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements H
 		}
 		dataRec.values.acc = base + numericValue;
 
-		final posBase = TrailCalcs.calcBarCoordinates(ticksPerInfo, base, useY);
-		final posAcc = TrailCalcs.calcBarCoordinates(ticksPerInfo, base + numericValue, useY);
+		// Clip the segment into the plot area: the zero line and stacked sums
+		// can lie outside a zoomed domain, and the bar must not extend past
+		// the axis region.
+		final posFirst = useY ? ticksPerInfo[0].middlePos.y : ticksPerInfo[0].middlePos.x;
+		final posLast = useY ? ticksPerInfo[ticksPerInfo.length - 1].middlePos.y : ticksPerInfo[ticksPerInfo.length - 1].middlePos.x;
+		final posLow = Math.min(posFirst, posLast);
+		final posHigh = Math.max(posFirst, posLast);
+		final posBase = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, base, useY), posLow, posHigh);
+		final posAcc = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, base + numericValue, useY), posLow, posHigh);
 		if (useY) {
 			dataRec.height = Math.abs(posAcc - posBase);
 			return Math.max(posBase, posAcc);
@@ -438,11 +445,19 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements H
 		return Math.max(posBase, posAcc);
 	}
 
+	static function clampToPlot(value:Float, low:Float, high:Float):Float {
+		return value < low ? low : (value > high ? high : value);
+	}
+
 	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>, useY:Bool, ticksPerInfo:Array<Tick>) {
 		var numericValue:Float = useY ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
 
-		final posZero = TrailCalcs.calcBarCoordinates(ticksPerInfo, 0, useY);
-		final posValue = TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, useY);
+		final posFirst = useY ? ticksPerInfo[0].middlePos.y : ticksPerInfo[0].middlePos.x;
+		final posLast = useY ? ticksPerInfo[ticksPerInfo.length - 1].middlePos.y : ticksPerInfo[ticksPerInfo.length - 1].middlePos.x;
+		final posLow = Math.min(posFirst, posLast);
+		final posHigh = Math.max(posFirst, posLast);
+		final posZero = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, 0, useY), posLow, posHigh);
+		final posValue = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, useY), posLow, posHigh);
 		if (useY) {
 			dataRec.height = Math.abs(posValue - posZero);
 			return Math.max(posZero, posValue);

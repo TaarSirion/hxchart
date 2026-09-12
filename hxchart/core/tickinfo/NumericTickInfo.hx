@@ -30,6 +30,12 @@ class NumericTickInfo implements TickInfo {
 	 */
 	public var power(default, set):Float;
 
+	/**
+	 * The value step between consecutive ticks. Sticky state: pans keep it,
+	 * only a span change (zoom) recomputes it.
+	 */
+	public var step:Float = 0;
+
 	function set_power(power:Float) {
 		return this.power = power;
 	}
@@ -154,6 +160,99 @@ class NumericTickInfo implements TickInfo {
 	 * Calculate the number of ticks.
 	 * Will add an extra tick for 0.
 	 */
+	/**
+	 * Tick info for an arbitrary domain (zoom/pan): generates nice-step ticks
+	 * covering the whole domain. Unlike the min/max constructor path this does
+	 * not force the range to start at zero and does not insert a phantom zero
+	 * tick when the domain excludes it — both would break zoomed domains.
+	 */
+	public static function forDomain(min:Float, max:Float, event:DomainEvent, ?previous:NumericTickInfo):NumericTickInfo {
+		final span = max - min;
+		if (!Math.isFinite(span) || span <= 0) {
+			return new NumericTickInfo(["min" => [min], "max" => [max]]);
+		}
+		// The tick step is sticky state carried by the tick info: a PAN keeps
+		// the step of the tick info it pans (only the tick VALUES are
+		// recalculated from the new min/max), a ZOOM recomputes it from the new
+		// span. Subtick configuration follows the same rule.
+		var step:Float = 0;
+		var useSubTicks = false;
+		var subTickNum = 0;
+		var pan = false;
+		if (event == DomainEvent.PanDomain && previous != null && previous.tickNum > 1 && previous.max > previous.min) {
+			// The original min/max-constructor tick infos never set `step`
+			// (it defaults to 0): the sticky step is derived from their evenly
+			// spaced labels, so the pan keeps the step as it was created.
+			step = previous.step > 0 ? previous.step : (previous.max - previous.min) / (previous.tickNum - 1);
+			useSubTicks = previous.useSubTicks;
+			subTickNum = previous.subTickNum;
+			pan = true;
+		}
+		if (step <= 0 || !Math.isFinite(step)) {
+			// Zoom, or a pan whose tick info carries no usable step: derive the
+			// step from the span. (A zero step would also make the grid loop
+			// below spin forever, so it must never survive to the loop.)
+			final roughStep = span / 4;
+			final pow = Math.floor(Math.log(roughStep) / Math.log(10));
+			step = Math.pow(10, pow);
+			if (step * 5 <= roughStep) {
+				step = step * 5;
+			} else if (step * 2 <= roughStep) {
+				step = step * 2;
+			}
+		}
+		// All labels are formatted with a span-derived precision: raw float
+		// edges (0.260869565217391131...) would flicker with every zoom step.
+		final labelPrec = Math.max(0, Math.ceil(-Math.log(span) / Math.log(10)) + 1);
+		// Only the nice grid points strictly inside the domain become ticks:
+		// the domain edges move continuously while panning, and edge ticks
+		// would change their spacing on every drag frame. The coordinate
+		// functions extrapolate from the interior ticks to the domain edges.
+		final values:Array<Float> = [];
+		var zeroIndex = -1;
+		var negNum = 0;
+		// The loop iterates a bounded count derived from the span: it cannot
+		// spin even if a pathological step slips through.
+		final gridCount = Math.ceil(span / step) + 2;
+		var t = Math.floor(min / step) * step;
+		var i = 0;
+		while (i < gridCount && t <= max + step * 0.001) {
+			if (t > min + step * 0.001 && t < max - step * 0.001) {
+				final rounded = Math.round(t * Math.pow(10, labelPrec)) / Math.pow(10, labelPrec);
+				values.push(rounded);
+				if (rounded == 0) {
+					zeroIndex = values.length - 1;
+				}
+				if (rounded < 0) {
+					negNum++;
+				}
+			}
+			t += step;
+			i++;
+		}
+		if (values.length == 0) {
+			// Degenerate: no grid point inside the domain falls back to the
+			// domain edges.
+			values.push(min);
+			values.push(max);
+		}
+		final tickInfo = new NumericTickInfo(["ticks" => values]);
+		// The ticks constructor inserts a phantom zero tick and adjusts the
+		// tick count; a zoomed domain must keep exactly the generated ticks.
+		tickInfo.tickNum = values.length;
+		// Every label is formatted at the span precision, the degenerate
+		// fallback included: raw float domain edges (1.9999999999999998) must
+		// never surface as tick labels.
+		tickInfo.labels = [for (v in values) Std.string(Math.round(v * Math.pow(10, labelPrec)) / Math.pow(10, labelPrec))];
+		tickInfo.zeroIndex = zeroIndex;
+		tickInfo.min = min;
+		tickInfo.max = max;
+		tickInfo.step = step;
+		tickInfo.useSubTicks = useSubTicks;
+		tickInfo.subTickNum = subTickNum;
+		return tickInfo;
+	}
+
 	public function calcTickNum() {
 		var maxRound = max < 0 ? 0 : Utils.roundToPrec(max, precision);
 		var minRound = min < 0 ? Utils.roundToPrec(min, precision) : 0;

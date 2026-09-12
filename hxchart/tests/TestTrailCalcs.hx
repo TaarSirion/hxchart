@@ -136,8 +136,10 @@ class TestTrailCalcs extends Test {
 
 	public function testCalcScatterCoordinates_valueBelowSmallestTick() {
 		var ticks:Array<Tick> = [createTick("10", 0, 20), createTick("20", 0, 40)];
+		// Outside the axis range: the linear map extrapolates (the caller
+		// clips against the plot area).
 		var result = TrailCalcs.calcScatterCoordinates(ticks, 5, true);
-		Assert.floatEquals(20, result, 0.001); // Expected: snaps to the first tick's position
+		Assert.floatEquals(10, result, 0.001);
 	}
 
 	public function testCalcScatterCoordinates_valueBetweenTicks() {
@@ -146,11 +148,12 @@ class TestTrailCalcs extends Test {
 		Assert.floatEquals(70, result, 0.001);
 	}
 
-	public function testCalcScatterCoordinates_valueAboveAllTicks_ErrorCase() {
+	public function testCalcScatterCoordinates_valueAboveAllTicks_OutsideRange() {
 		var ticks:Array<Tick> = [createTick("0", 0, 10), createTick("50", 0, 60)];
-		Assert.raises(function() {
-			TrailCalcs.calcScatterCoordinates(ticks, 75, true);
-		});
+		// Outside the axis range: the linear map extrapolates (the caller
+		// clips against the plot area) instead of the old out-of-bounds crash.
+		var result = TrailCalcs.calcScatterCoordinates(ticks, 75, true);
+		Assert.floatEquals(85, result, 0.001);
 	}
 
 	public function testCalcScatterCoordinates_maxEqualsMin_valueIsAtTickNotTheFirst() {

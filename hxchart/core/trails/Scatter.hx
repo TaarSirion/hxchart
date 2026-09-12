@@ -301,24 +301,34 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 			return;
 		}
 
-		// Coordinates calculation
+		// Coordinates + visibility: the values map linearly (extrapolating
+		// outside the axis range); records whose position falls outside the
+		// plot area are marked not-allowed - scatter points hide, line
+		// polylines clip at the plot rect.
 		for (group in dataByGroup) {
 			for (dataPoint in group) {
-				var x = calcXCoord(dataPoint.values.x, axes.ticksPerInfo[0]);
-				var y = calcYCoord(dataPoint.values.y, axes.ticksPerInfo[1]);
+				final x = calcXCoord(dataPoint.values.x, axes.ticksPerInfo[0]);
+				final y = calcYCoord(dataPoint.values.y, axes.ticksPerInfo[1]);
 				if (x == null || y == null) {
+					dataPoint.allowed = false;
 					continue;
 				}
 				dataPoint.coord = new Point(x, y);
+				if (!useOptimization) {
+					dataPoint.allowed = !isOffPlot(dataPoint.coord);
+				}
 			}
 		}
 
-		// Optimization
+				// Optimization (dedup) only considers records inside the plot area.
 		if (useOptimization) {
 			switch (chartInfo.optimizationInfo.reduceVia) {
 				case OptimizationType.optimGrid:
 					for (group in dataByGroup) {
 						for (dataPoint in group) {
+							if (isOffPlot(dataPoint.coord)) {
+								continue;
+							}
 							var xRound = Math.round(dataPoint.coord.x * 1 / gridStep);
 							var yRound = Math.round(dataPoint.coord.y * 1 / gridStep);
 							if (xRound < optimGrid.grid.length) {
@@ -334,6 +344,9 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 				case OptimizationType.quadTree:
 					for (group in dataByGroup) {
 						for (dataPoint in group) {
+							if (isOffPlot(dataPoint.coord)) {
+								continue;
+							}
 							var xCoord = dataPoint.coord.x;
 							var yCoord = dataPoint.coord.y;
 							if (quadTree.search(new Region(xCoord - 2, xCoord + 2, yCoord - 2, yCoord + 2), []).length == 0) {
@@ -343,13 +356,21 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 						}
 					}
 			}
-		} else {
-			for (group in dataByGroup) {
-				for (dataPoint in group) {
-					dataPoint.allowed = true;
-				}
-			}
 		}
+	}
+
+	function isOffPlot(coord:Point):Bool {
+		// The plot area is the tick span per axis: the domain maps exactly onto
+		// it (value-based tick positioning), so values outside the domain
+		// extrapolate beyond it - including the label gutters, which must stay
+		// empty.
+		final xInfo = axes.axesInfo[0];
+		final yInfo = axes.axesInfo[1];
+		final xLow = xInfo.start.x + xInfo.tickMargin;
+		final xHigh = xLow + (xInfo.length - 2 * xInfo.tickMargin);
+		final yLow = yInfo.start.y + yInfo.tickMargin;
+		final yHigh = yLow + (yInfo.length - 2 * yInfo.tickMargin);
+		return coord.x < xLow || coord.x > xHigh || coord.y < yLow || coord.y > yHigh;
 	}
 
 	public function calcXCoord(xValue:Tx, ticks:Array<Tick>) {
