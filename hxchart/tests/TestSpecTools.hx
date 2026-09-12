@@ -91,6 +91,8 @@ class TestSpecTools extends utest.Test {
 		}
 		Assert.equals(PositionOption.stacked, trail.style.positionOption);
 		Assert.notNull(trail.style.borderStyle);
+		Assert.floatEquals(0.5, trail.style.fillAlpha, "fillAlpha defaults to 0.5");
+		Assert.isNull(trail.style.markers, "markers default to off");
 	}
 
 	public function testGroupRegistryAndPalette() {

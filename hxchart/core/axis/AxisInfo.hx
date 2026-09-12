@@ -54,6 +54,17 @@ import hxchart.core.data.ValueAccess.ValueAccessFactory;
 
 	@:optional public var tickMargin:Float = 10;
 
+	/**
+	 * Internal, sticky layout decision: whether this axis' title reserves plot
+	 * space. Taken once at creation against the default view; re-evaluating it
+	 * per zoom/pan rebuild made the plot rect jump whenever the
+	 * origin-crossing axis line moved across the threshold while dragging.
+	 */
+	@:optional public var titleReservation:Null<Bool>;
+
+	/** Internal, sticky companion of `titleReservation` for the subtitle. */
+	@:optional public var subTitleReservation:Null<Bool>;
+
 	public function setAxisInfo<T>(trailValues:Array<T>) {
 		if (trailValues.length == 0 && values.length == 0) {
 			throw new Exception("Cannot set AxisInfo without values.");

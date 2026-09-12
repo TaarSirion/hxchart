@@ -10,6 +10,8 @@ import hxchart.core.styling.PositionOptions.PositionOption;
  * @param size Optional. Set the size of points, pies etc.
  * @param alpha Optional. Alpha value of the color.
  * @param borderStyle Optional. Set this to use a border
+ * @param markers Optional. Line trails only: draw a point marker at every data vertex. Defaults to off.
+ * @param fillAlpha Optional. Alpha of the area fill for `positionOption: filled` line trails. Defaults to 0.5.
  */
 @:structInit class TrailStyle {
 	@:optional public var colorPalette:Array<Int>;
@@ -18,6 +20,8 @@ import hxchart.core.styling.PositionOptions.PositionOption;
 	@:optional public var size:StyleValue<Float>;
 	@:optional public var alpha:StyleValue<Float> = Global(1);
 	@:optional public var borderStyle:BorderStyle;
+	@:optional public var markers:Null<Bool>;
+	@:optional public var fillAlpha:Null<Float>;
 }
 
 /**

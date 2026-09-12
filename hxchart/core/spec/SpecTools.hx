@@ -176,6 +176,9 @@ class SpecTools {
 		if (style.positionOption == null) {
 			style.positionOption = PositionOption.stacked;
 		}
+		if (style.fillAlpha == null) {
+			style.fillAlpha = 0.5;
+		}
 		if (style.borderStyle == null) {
 			style.borderStyle = {
 				thickness: Global(1),

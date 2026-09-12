@@ -161,22 +161,40 @@ class Axis {
 	 * Positions the startpoints of the axes according to the other axes, titles and margins.
 	 */
 	/**
-	 * Core-space offset (along the axis) of the zero tick: for numeric tick
-	 * infos the value-fraction of 0 (clamped to the tick span when zero lies
-	 * outside the domain), for others the zeroIndex slot.
+	 * Clamped fraction of value 0 along `info`'s axis: numeric axes use the
+	 * value fraction (clamped to the plot edges when zero lies outside the
+	 * domain), other axes the zeroIndex slot.
 	 */
-	static function zeroPositionOf(info:AxisInfo, length:Float, isFirst:Bool):Float {
+	static function zeroFractionOf(info:AxisInfo, length:Float, isFirst:Bool):Float {
 		final tickSpan = length - 2 * info.tickMargin;
 		if (isFirst && Std.isOfType(info.tickInfo, NumericTickInfo)) {
 			final numeric = cast(info.tickInfo, NumericTickInfo);
 			if (numeric.max != numeric.min) {
 				var fraction = (0 - numeric.min) / (numeric.max - numeric.min);
 				fraction = fraction < 0 ? 0 : (fraction > 1 ? 1 : fraction);
-				return info.tickMargin + fraction * tickSpan;
+				return fraction;
 			}
 		}
 		final tickPos = tickSpan / (info.tickInfo.tickNum - 1);
-		return info.tickMargin + info.tickInfo.zeroIndex * tickPos;
+		return info.tickInfo.zeroIndex * tickPos / tickSpan;
+	}
+
+	/**
+	 * Core-space offset (along the axis) of the zero tick: for numeric tick
+	 * infos the value-fraction of 0 (clamped to the tick span when zero lies
+	 * outside the domain), for others the zeroIndex slot.
+	 */
+	static function zeroPositionOf(info:AxisInfo, length:Float, isFirst:Bool):Float {
+		return info.tickMargin + zeroFractionOf(info, length, isFirst) * (length - 2 * info.tickMargin);
+	}
+
+	/**
+	 * Re-anchors the origin-crossing axis line into the reserved (smaller)
+	 * plot: the zero keeps its relative fraction, so the line stays glued to
+	 * value 0 inside the reserved rect instead of snapping to the plot edge.
+	 */
+	static function reAnchorZero(current:Float, start:Float, oldSpan:Float, newSpan:Float, perpInfo:AxisInfo):Float {
+		return start + (oldSpan - newSpan) + perpInfo.tickMargin + zeroFractionOf(perpInfo, oldSpan, true) * (newSpan - 2 * perpInfo.tickMargin);
 	}
 
 	public function positionStartPoint() {
@@ -187,6 +205,8 @@ class Axis {
 		// First position zero point according to axes information. Only the first two axes will be considered.
 		var xaxesNum:Int = 0;
 		var yaxesNum:Int = 0;
+		var firstXInfo:AxisInfo = null;
+		var firstYInfo:AxisInfo = null;
 		for (info in this.axesInfo) {
 			var rotation = info.rotation;
 			switch (rotation) {
@@ -196,12 +216,14 @@ class Axis {
 						// numeric axes that is the value-fraction of 0 (clamped
 						// to the plot edge when zero is outside the domain).
 						this.zeroPoint.x = zeroPositionOf(info, width, xaxesNum == 0);
+						firstXInfo = info;
 					}
 					info.length = width;
 					xaxesNum++;
 				case 90:
 					if (yaxesNum == 0) {
 						this.zeroPoint.y = zeroPositionOf(info, height, yaxesNum == 0);
+						firstYInfo = info;
 					}
 					info.length = height;
 					yaxesNum++;
@@ -209,6 +231,13 @@ class Axis {
 			}
 		}
 		// Then we change the height of the axes and position of zeroPoint according to present titles.
+		// The reservation decision is sticky per axis info: it is taken once at
+		// creation against the default view and reused for every zoom/pan
+		// rebuild — re-evaluating the threshold per domain made the plot rect
+		// and all tick positions jump whenever the origin-crossing axis line
+		// moved across it while dragging. The line itself is re-anchored with
+		// its zero fraction preserved, so it stays glued to value 0 inside the
+		// reserved rect.
 		var newHeight = height;
 		var newWidth = width;
 		for (info in this.axesInfo) {
@@ -218,21 +247,27 @@ class Axis {
 			if (info.title.position != null) {
 				continue;
 			}
+			if (info.titleReservation == null) {
+				info.titleReservation = switch (info.rotation) {
+					case 0: zeroPoint.y <= coordSystem.start.y + titleSpace;
+					case 90: zeroPoint.x <= coordSystem.start.x + titleSpace;
+					case _: false;
+				};
+			}
+			if (info.titleReservation != true) {
+				continue;
+			}
 			switch (info.rotation) {
 				case 0:
-					if (zeroPoint.y <= coordSystem.start.y + titleSpace) {
-						newHeight = height - titleSpace;
-						zeroPoint.y = coordSystem.start.y + (height - newHeight) + info.tickMargin;
-					}
+					newHeight = height - titleSpace;
+					zeroPoint.y = reAnchorZero(zeroPoint.y, coordSystem.start.y, height, newHeight, firstYInfo);
 				case 90:
-					if (zeroPoint.x <= (coordSystem.start.x + titleSpace)) {
-						newWidth = width - titleSpace;
-						zeroPoint.x = coordSystem.start.x + (width - newWidth) + info.tickMargin;
-					}
+					newWidth = width - titleSpace;
+					zeroPoint.x = reAnchorZero(zeroPoint.x, coordSystem.start.x, width, newWidth, firstXInfo);
 				case _:
 			}
 		}
-		// Repeat for subtitles
+		// Repeat for subtitles (same sticky decision + fraction-preserving anchor).
 		for (info in this.axesInfo) {
 			if (info.subTitle == null) {
 				continue;
@@ -244,17 +279,23 @@ class Axis {
 			if (info.subTitle.position != null) {
 				continue;
 			}
+			if (info.subTitleReservation == null) {
+				info.subTitleReservation = switch (info.rotation) {
+					case 0: zeroPoint.y <= coordSystem.start.y + subTitleSpace;
+					case 90: zeroPoint.x <= coordSystem.start.x + subTitleSpace;
+					case _: false;
+				};
+			}
+			if (info.subTitleReservation != true) {
+				continue;
+			}
 			switch (info.rotation) {
 				case 0:
-					if (zeroPoint.y <= (coordSystem.start.y + subTitleSpace)) {
-						newHeight = height - subTitleSpace;
-						zeroPoint.y = coordSystem.start.y + (height - newHeight) + info.tickMargin;
-					}
+					newHeight = height - subTitleSpace;
+					zeroPoint.y = reAnchorZero(zeroPoint.y, coordSystem.start.y, height, newHeight, firstYInfo);
 				case 90:
-					if (zeroPoint.x <= (coordSystem.start.x + subTitleSpace)) {
-						newWidth = width - subTitleSpace;
-						zeroPoint.x = coordSystem.start.x + (width - newWidth) + info.tickMargin;
-					}
+					newWidth = width - subTitleSpace;
+					zeroPoint.x = reAnchorZero(zeroPoint.x, coordSystem.start.x, width, newWidth, firstXInfo);
 				case _:
 			}
 		}
