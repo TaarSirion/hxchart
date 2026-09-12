@@ -406,6 +406,24 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 	}
 
 	/**
+	 * Values at fraction `t` (0 = rec1, 1 = rec2) of the segment between two
+	 * records, for interpolated line hovers: numeric and temporal axes
+	 * interpolate (dates via their timestamps), categorical axes keep the
+	 * nearer record's value, since categories cannot be interpolated.
+	 * Because the coord mapping is affine in the value, `t` from the segment
+	 * projection is the same parameter in coord and value space.
+	 */
+	public function interpolateValues(rec1:ScatterDataPoint<Tx, Ty>, rec2:ScatterDataPoint<Tx, Ty>, t:Float):{x:Tx, y:Ty} {
+		final x = xAccess.kind == Categoric
+			? (t <= 0.5 ? rec1.values.x : rec2.values.x)
+			: xAccess.fromNumber(xAccess.toNumber(rec1.values.x) + t * (xAccess.toNumber(rec2.values.x) - xAccess.toNumber(rec1.values.x)));
+		final y = yAccess.kind == Categoric
+			? (t <= 0.5 ? rec1.values.y : rec2.values.y)
+			: yAccess.fromNumber(yAccess.toNumber(rec1.values.y) + t * (yAccess.toNumber(rec2.values.y) - yAccess.toNumber(rec1.values.y)));
+		return {x: x, y: y};
+	}
+
+	/**
 	 * Returns the allowed point nearest to `corePoint` whose pixel radius
 	 * (point size + border, scaled into core units) contains it.
 	 */

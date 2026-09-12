@@ -23,6 +23,8 @@ interface ValueAccess<T> {
 	public var kind:ValueKind;
 	/** Numeric representation: Float -> itself, Date -> getTime(). */
 	public function toNumber(v:T):Float;
+	/** Inverse of `toNumber`: Float -> itself, Date -> fromTime(). Only meaningful for `Numeric` and `Temporal` kinds; categorical axes never convert back. */
+	public function fromNumber(n:Float):T;
 	/** String representation: String -> itself, others -> Std.string. */
 	public function toLabel(v:T):String;
 	/** Date representation: Date -> itself. */
@@ -35,6 +37,7 @@ class FloatValueAccess implements ValueAccess<Float> {
 	public var kind:ValueKind = Numeric;
 	public function new() {}
 	public function toNumber(v:Float):Float return v;
+	public function fromNumber(n:Float):Float return n;
 	public function toLabel(v:Float):String return Std.string(v);
 	public function toDate(v:Float):Date return Date.fromTime(v);
 	public function zero():Float return 0.0;
@@ -44,6 +47,9 @@ class StringValueAccess implements ValueAccess<String> {
 	public var kind:ValueKind = Categoric;
 	public function new() {}
 	public function toNumber(v:String):Float return Std.parseFloat(v);
+	// Categorical values cannot be interpolated, so nothing calls this; the
+	// identity string is the only sane fallback.
+	public function fromNumber(n:Float):String return Std.string(n);
 	public function toLabel(v:String):String return v;
 	public function toDate(v:String):Date return Date.fromString(v);
 	public function zero():String return "";
@@ -53,6 +59,7 @@ class DateValueAccess implements ValueAccess<Date> {
 	public var kind:ValueKind = Temporal;
 	public function new() {}
 	public function toNumber(v:Date):Float return v.getTime();
+	public function fromNumber(n:Float):Date return Date.fromTime(n);
 	public function toLabel(v:Date):String return Std.string(v);
 	public function toDate(v:Date):Date return v;
 	public function zero():Date return Date.fromTime(0);

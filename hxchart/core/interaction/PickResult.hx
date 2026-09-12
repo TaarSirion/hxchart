@@ -13,7 +13,10 @@ import hxchart.core.utils.Point;
  * @param groupIndex Index of the element's group.
  * @param group Name of the element's group.
  * @param values The picked element's x/y values, with the trail's actual type
- *   parameters (Float/String/Date).
+ *   parameters (Float/String/Date). Interpolated along the segment for line
+ *   picks (`interpolated`), exact data values otherwise.
+ * @param interpolated Optional. True when the values are interpolated at the
+ *   anchor position on a line segment rather than exact data values.
  * @param color Optional. Fill color of the element.
  * @param alpha Optional. Fill alpha of the element.
  * @param size Optional. Point size of the element (scatter only).
@@ -27,6 +30,7 @@ typedef PickResult<Tx, Ty> = {
 	groupIndex:Int,
 	group:String,
 	values:{x:Tx, y:Ty},
+	?interpolated:Bool,
 	?color:Int,
 	?alpha:Float,
 	?size:Float,

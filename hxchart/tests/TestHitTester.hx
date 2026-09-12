@@ -15,6 +15,7 @@ import hxchart.core.axis.AxisTypes;
 import hxchart.core.tick.Tick;
 import hxchart.core.tickinfo.NumericTickInfo;
 import hxchart.core.tickinfo.StringTickInfo;
+import hxchart.core.tickinfo.DateTickInfo;
 import hxchart.core.styling.TrailStyle;
 import hxchart.core.utils.Point;
 import utest.Assert;
@@ -155,6 +156,74 @@ class TestHitTester extends utest.Test {
 		Assert.notNull(hit2);
 		Assert.equals(1, hit2.pointIndex);
 		Assert.equals(20.0, hit2.values.y);
+	}
+
+	static function interpTickInfo(type:AxisTypes):hxchart.core.tickinfo.TickInfo {
+		return switch (type) {
+			case linear: new NumericTickInfo(["min" => [0.0], "max" => [10.0]]);
+			case categorical: new StringTickInfo(["Cat1", "Cat2"]);
+			case date: new DateTickInfo(["min" => [new Date(2025, 0, 1, 0, 0, 0)], "max" => [new Date(2025, 2, 1, 0, 0, 0)]]);
+		};
+	}
+
+	static function newInterpScatter(xType:AxisTypes, yType:AxisTypes):Scatter<Dynamic, Dynamic> {
+		var xAxisInfo:AxisInfo = {type: xType, rotation: 0, id: "x", tickInfo: interpTickInfo(xType)};
+		var yAxisInfo:AxisInfo = {type: yType, rotation: 90, id: "y", tickInfo: interpTickInfo(yType)};
+		var trailInfo:TrailInfo<Dynamic, Dynamic> = {
+			data: {x: [], y: []},
+			axisInfo: [xAxisInfo, yAxisInfo],
+			type: TrailTypes.line,
+			style: null,
+			id: "line"
+		};
+		return new Scatter(trailInfo, new Axis([xAxisInfo, yAxisInfo], new CoordinateSystem()), new CoordinateSystem());
+	}
+
+	static function record(x:Dynamic, y:Dynamic):hxchart.core.trails.Scatter.ScatterDataPoint<Dynamic, Dynamic> {
+		return {
+			coord: new Point(0, 0),
+			values: {x: x, y: y},
+			size: 2,
+			alpha: 1,
+			color: 0,
+			borderAlpha: 1,
+			borderColor: 0,
+			borderThickness: 1,
+			allowed: true
+		};
+	}
+
+	public function testInterpolateValuesNumeric() {
+		var scatter = newInterpScatter(linear, linear);
+		final hit = scatter.interpolateValues(record(1.0, 10.0), record(3.0, 20.0), 0.25);
+		Assert.floatEquals(1.5, hit.x);
+		Assert.floatEquals(12.5, hit.y);
+		// The endpoints and the midpoint are exact.
+		Assert.floatEquals(1.0, scatter.interpolateValues(record(1.0, 10.0), record(3.0, 20.0), 0).x);
+		Assert.floatEquals(3.0, scatter.interpolateValues(record(1.0, 10.0), record(3.0, 20.0), 1).x);
+		Assert.floatEquals(15.0, scatter.interpolateValues(record(1.0, 10.0), record(3.0, 20.0), 0.5).y);
+	}
+
+	public function testInterpolateValuesDate() {
+		var scatter = newInterpScatter(date, linear);
+		final d1 = new Date(2025, 0, 1, 0, 0, 0);
+		final d2 = new Date(2025, 0, 11, 0, 0, 0);
+		// Halfway between the two timestamps is Jan 6.
+		final hit = scatter.interpolateValues(record(d1, 1.0), record(d2, 2.0), 0.5);
+		Assert.equals(new Date(2025, 0, 6, 0, 0, 0).getTime(), cast(hit.x, Date).getTime());
+		Assert.floatEquals(1.5, hit.y);
+		// Endpoints keep their exact identity.
+		Assert.equals(d1.getTime(), cast(scatter.interpolateValues(record(d1, 1.0), record(d2, 2.0), 0).x, Date).getTime());
+	}
+
+	public function testInterpolateValuesCategoric() {
+		var scatter = newInterpScatter(categorical, linear);
+		// Categories cannot be interpolated: the nearer record's label wins,
+		// while the numeric y still interpolates.
+		Assert.equals("Cat1", scatter.interpolateValues(record("Cat1", 10.0), record("Cat2", 20.0), 0.3).x);
+		Assert.equals("Cat2", scatter.interpolateValues(record("Cat1", 10.0), record("Cat2", 20.0), 0.7).x);
+		Assert.equals("Cat1", scatter.interpolateValues(record("Cat1", 10.0), record("Cat2", 20.0), 0.5).x);
+		Assert.floatEquals(13.0, scatter.interpolateValues(record("Cat1", 10.0), record("Cat2", 20.0), 0.3).y);
 	}
 
 	public function testPiePickWedges() {
