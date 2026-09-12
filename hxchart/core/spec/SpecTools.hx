@@ -129,7 +129,8 @@ class SpecTools {
 				type: axisSpec.type,
 				rotation: rotation,
 				title: axisSpec.title,
-				subTitle: axisSpec.subTitle
+				subTitle: axisSpec.subTitle,
+				gridlines: axisSpec.gridlines
 			});
 			order.push(axisSpec.id);
 		}

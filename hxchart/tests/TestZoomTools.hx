@@ -62,6 +62,37 @@ class TestZoomTools extends utest.Test {
 		Assert.isTrue(domain.min >= 0 && domain.max <= 100);
 	}
 
+	// --- Overshoot: zoom/pan may go slightly past the default view ---
+
+	public function testClampZoom_Overshoot() {
+		// Zooming out 5% past the original domain on both sides is allowed;
+		// beyond the overshoot bound it clamps.
+		final domain = ZoomTools.clampZoom(-4.5, 104.5, 0, 100, 0.0001, 0.05);
+		Assert.floatEquals(-4.5, domain.min);
+		Assert.floatEquals(104.5, domain.max);
+		final clamped = ZoomTools.clampZoom(-10, 110, 0, 100, 0.0001, 0.05);
+		Assert.floatEquals(-5, clamped.min);
+		Assert.floatEquals(105, clamped.max);
+		// Zooming inside the original domain is unaffected.
+		final inner = ZoomTools.clampZoom(20, 40, 0, 100, 0.0001, 0.05);
+		Assert.floatEquals(20, inner.min);
+		Assert.floatEquals(40, inner.max);
+	}
+
+	public function testClampPan_Overshoot() {
+		// A pan may shift the window up to 5% beyond the original domain.
+		final domain = ZoomTools.clampPan(-7, -4, 0, 100, 0.05);
+		Assert.floatEquals(-5, domain.min);
+		Assert.floatEquals(-2, domain.max);
+		final clamped = ZoomTools.clampPan(-20, -17, 0, 100, 0.05);
+		Assert.floatEquals(-5, clamped.min);
+		Assert.floatEquals(-2, clamped.max);
+		// Inside the original domain nothing changes.
+		final inner = ZoomTools.clampPan(20, 60, 0, 100, 0.05);
+		Assert.floatEquals(20, inner.min);
+		Assert.floatEquals(60, inner.max);
+	}
+
 	public function testClampPan_ShiftsBackInside() {
 		// A pan that would push the window fully left of the original domain
 		// shifts back instead of inverting the domain.

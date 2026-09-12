@@ -35,6 +35,8 @@ import hxchart.core.data.ValueAccess.ValueAccessFactory;
  * before any rotation is applied to the title. This means it is possible for the subtitle to be not centered, after rotation.
  * @param tickMargin Optional. Margin in between ticks.
  * @param showZeroTick Optional. If the zero tick should be shown.
+ * @param gridlines Optional. Whether ticks of this axis draw gridlines across
+ *   the plot area. Defaults to shown; set `false` for a plain axis.
  */
 @:structInit class AxisInfo {
 	public var id:String;
@@ -46,6 +48,7 @@ import hxchart.core.data.ValueAccess.ValueAccessFactory;
 	@:optional public var end:Point;
 	@:optional public var length:Null<Float>;
 	@:optional public var showZeroTick:Null<Bool>;
+	@:optional public var gridlines:Null<Bool>;
 	@:optional public var title:AxisTitle;
 	@:optional public var subTitle:AxisTitle;
 

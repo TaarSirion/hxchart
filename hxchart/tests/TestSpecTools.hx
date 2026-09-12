@@ -43,6 +43,18 @@ class TestSpecTools extends utest.Test {
 		Assert.equals(date, trail.axisInfo[0].type, "Date values infer a date axis");
 	}
 
+	public function testGridlinesOption() {
+		// Unset means shown (the renderer treats null as on); an explicit
+		// `false` is carried onto the AxisInfo.
+		var spec:ChartSpec<Float, Float> = {
+			axes: [{id: "x"}, {id: "y", gridlines: false}],
+			traces: [{type: line, data: {x: [1.0, 2.0], y: [1.0, 2.0]}}]
+		};
+		var trail = SpecTools.normalize(spec).trails[0];
+		Assert.isNull(trail.axisInfo[0].gridlines, "Gridlines default to shown (null)");
+		Assert.isFalse(trail.axisInfo[1].gridlines, "gridlines: false is carried onto the axis");
+	}
+
 	public function testExplicitAxesAreShared() {
 		var d1 = new Date(2025, 0, 1, 0, 0, 0);
 		var d2 = new Date(2025, 0, 2, 0, 0, 0);
