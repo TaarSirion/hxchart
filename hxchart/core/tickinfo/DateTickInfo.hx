@@ -24,6 +24,11 @@ class DateTickInfo implements TickInfo {
 	public var max:Date;
 	public var daysPerMonth:Array<Int>;
 
+	/** Last calendar unit chosen (zoom/pan keep the step via these). */
+	var lastUnit:DateUnit = day;
+	/** Last step count chosen, in `lastUnit` calendar units. */
+	var lastCount:Int = 1;
+
 	/**
 	 * The actual tick dates. Needed for positioning data points on the axis.
 	 */
@@ -74,16 +79,49 @@ class DateTickInfo implements TickInfo {
 	/**
 	 * "Nice" multipliers used to round a raw step up to a pleasant interval.
 	 */
-	final niceCounts = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
+	static final niceCounts = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000];
 
 	public function calcTickNum():Void {
 		daysPerMonth = DateTools.calcDaysBetween(min, max);
-		var rangeMs = max.getTime() - min.getTime();
-		var rawStepMs = rangeMs / targetTicks;
+		final step = chooseStep(min.getTime(), max.getTime(), false, null);
+		lastUnit = step.unit;
+		lastCount = step.count;
+		ticks = generateTicksRange(min, max, step.unit, step.count);
+		tickDist = step.count;
+		tickNum = ticks.length;
+		zeroIndex = 0;
+	}
 
-		// Pick the calendar unit based on the range magnitude, mirroring
-		// NumericTickInfo's step selection. Hours for sub-day ranges, days for
-		// short ranges, months for medium ranges, years for long ranges.
+	/**
+	 * Creates a DateTickInfo covering the given ms domain (zoom/pan). A pan
+	 * keeps the step of the tick info being panned, a zoom recomputes it from
+	 * the new span — mirroring `NumericTickInfo.forDomain`.
+	 * @return A fresh DateTickInfo whose `ticks` span [minMs, maxMs].
+	 */
+	public static function forDomain(minMs:Float, maxMs:Float, event:DomainEvent, ?previous:DateTickInfo):DateTickInfo {
+		final pan = event == DomainEvent.PanDomain && previous != null;
+		final info = new DateTickInfo(["min" => [Date.fromTime(minMs)], "max" => [Date.fromTime(maxMs)]],
+			previous != null ? previous.format : "%Y-%m-%d");
+		final step = chooseStep(minMs, maxMs, pan, previous);
+		info.lastUnit = step.unit;
+		info.lastCount = step.count;
+		info.ticks = generateTicksRange(info.min, info.max, step.unit, step.count);
+		info.tickDist = step.count;
+		info.tickNum = info.ticks.length;
+		info.zeroIndex = 0;
+		info.labels = [for (t in info.ticks) std.DateTools.format(t, info.format)];
+		return info;
+	}
+
+	/**
+	 * Selects a calendar unit + step count for a range. On a pan with a known
+	 * previous step, that step is kept so the tick spacing does not jump.
+	 */
+	static function chooseStep(minMs:Float, maxMs:Float, pan:Bool, ?previous:DateTickInfo):{unit:DateUnit, count:Int} {
+		if (pan && previous != null) {
+			return {unit: previous.lastUnit, count: previous.lastCount};
+		}
+		final rangeMs = maxMs - minMs;
 		var unit:DateUnit;
 		var unitMs:Float;
 		if (rangeMs < 2 * 86400000) {
@@ -99,20 +137,12 @@ class DateTickInfo implements TickInfo {
 			unit = year;
 			unitMs = 365.25 * 86400000;
 		}
-
-		// Round the step count up to a "nice" number.
-		var count = niceCount(Std.int(Math.max(1, Math.ceil(rawStepMs / unitMs))));
-
-		// Generate equidistant ticks from min. The last tick is the first one
-		// that reaches or passes max, so every data value is always bracketed.
-		ticks = generateTicks(unit, count);
-
-		tickDist = count;
-		tickNum = ticks.length;
-		zeroIndex = 0;
+		final rawStepMs = rangeMs / 10; // ~targetTicks
+		final count = niceCount(Std.int(Math.max(1, Math.ceil(rawStepMs / unitMs))));
+		return {unit: unit, count: count};
 	}
 
-	private function niceCount(value:Int):Int {
+	static function niceCount(value:Int):Int {
 		for (n in niceCounts) {
 			if (n >= value) {
 				return n;
@@ -121,10 +151,11 @@ class DateTickInfo implements TickInfo {
 		return niceCounts[niceCounts.length - 1];
 	}
 
-	private function generateTicks(unit:DateUnit, count:Int):Array<Date> {
+	/** Generates a "nice" tick date list covering [minD, maxD] at `unit`/`count`. */
+	static function generateTicksRange(minD:Date, maxD:Date, unit:DateUnit, count:Int):Array<Date> {
 		var result = [];
-		var current = min;
-		while (current.getTime() <= max.getTime()) {
+		var current = minD;
+		while (current.getTime() <= maxD.getTime()) {
 			result.push(current);
 			switch (unit) {
 				case hour:
@@ -139,13 +170,17 @@ class DateTickInfo implements TickInfo {
 		}
 		// Include the first equidistant tick that reaches or passes max, so the
 		// axis always covers the full data range.
-		if (result[result.length - 1].getTime() < max.getTime()) {
+		if (result[result.length - 1].getTime() < maxD.getTime()) {
 			result.push(current);
 		}
 		return result;
 	}
 
 	public function setLabels(values:Array<String>):Void {
+		if (ticks == null) {
+			labels = values;
+			return;
+		}
 		labels = ticks.map(tick -> std.DateTools.format(tick, format));
 	}
 }

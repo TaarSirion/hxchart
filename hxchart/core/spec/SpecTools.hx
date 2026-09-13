@@ -6,6 +6,7 @@ import hxchart.core.styling.PositionOptions.PositionOption;
 import hxchart.core.styling.StyleValue;
 import hxchart.core.trails.Pie;
 import hxchart.core.trails.TrailInfo;
+import hxchart.core.optimization.OptimizationInfo;
 
 /**
  * Turns a `ChartSpec` into the internal compile target: one `TrailInfo` per
@@ -44,6 +45,7 @@ class SpecTools {
 				type: trace.type,
 				axisInfo: resolveAxisPair(trace, axes.order, axes.infos),
 				style: trace.style == null ? {} : trace.style,
+				optimizationInfo: trace.optimizationInfo,
 				events: trace.events,
 				id: id
 			};

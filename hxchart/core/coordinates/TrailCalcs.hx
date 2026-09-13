@@ -84,20 +84,29 @@ class TrailCalcs {
 		if (ticks.length == 0) {
 			return null;
 		}
-		// Outside the axis range (zoom/pan): the caller hides such points.
-		if (v < ticks[0].num || v > ticks[ticks.length - 1].num) {
-			return null;
+		// Values outside the tick span (zoom/pan can move the domain away from
+		// the data) EXTRAPOLATE from the edge pair of ticks, mirroring the
+		// numeric path: the trail keeps a real coordinate (possibly beyond the
+		// plot) and the caller decides visibility (scatter hides via
+		// `isOffPlot`, line polylines clip at the plot rect). Returning null
+		// here would leave `dataPoint.coord` stale and pull polyline ends to
+		// (0,0) when zoomed in.
+		var lowerIndex = 0;
+		var upperIndex = ticks.length - 1;
+		for (i in 0...ticks.length - 1) {
+			if (ticks[i].num <= v && v <= ticks[i + 1].num) {
+				lowerIndex = i;
+				upperIndex = i + 1;
+				break;
+			}
 		}
-		var largerTicks = ticks.filter(tick -> tick.num >= v);
-		var max = largerTicks[0].num;
-		var maxIndex = ticks.indexOf(largerTicks[0]);
-		var minIndex = maxIndex == 0 ? 0 : maxIndex - 1;
-		var min = ticks[minIndex].num;
+		final min = ticks[lowerIndex].num;
+		final max = ticks[upperIndex].num;
 		if (max == min) {
-			return useY ? ticks[minIndex].middlePos.y : ticks[minIndex].middlePos.x;
+			return useY ? ticks[upperIndex].middlePos.y : ticks[upperIndex].middlePos.x;
 		}
-		var tickLow = useY ? ticks[minIndex].middlePos.y : ticks[minIndex].middlePos.x;
-		var tickHigh = useY ? largerTicks[0].middlePos.y : largerTicks[0].middlePos.x;
+		final tickLow = useY ? ticks[lowerIndex].middlePos.y : ticks[lowerIndex].middlePos.x;
+		final tickHigh = useY ? ticks[upperIndex].middlePos.y : ticks[upperIndex].middlePos.x;
 		return transformValueBetweenTicks(tickLow, tickHigh, v, min, max);
 	}
 
