@@ -12,6 +12,8 @@ import hxchart.core.styling.PositionOptions.PositionOption;
  * @param borderStyle Optional. Set this to use a border
  * @param markers Optional. Line trails only: draw a point marker at every data vertex. Defaults to off.
  * @param fillAlpha Optional. Alpha of the area fill for `positionOption: filled` line trails. Defaults to 0.5.
+ * @param innerRadius Optional. Pie trails only: inner radius of the donut hole as a fraction of the
+ * outer radius. Absent or 0 draws a plain pie; values are clamped to `Pie.MAX_INNER_RADIUS` (0.95).
  */
 @:structInit class TrailStyle {
 	@:optional public var colorPalette:Array<Int>;
@@ -22,6 +24,7 @@ import hxchart.core.styling.PositionOptions.PositionOption;
 	@:optional public var borderStyle:BorderStyle;
 	@:optional public var markers:Null<Bool>;
 	@:optional public var fillAlpha:Null<Float>;
+	@:optional public var innerRadius:Null<Float>;
 }
 
 /**

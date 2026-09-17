@@ -246,4 +246,32 @@ class TestHitTester extends utest.Test {
 		// Outside the pie circle -> miss.
 		Assert.isNull(pie.pick(new Point(99, 99), 1.0), "Outside the radius misses");
 	}
+
+	public function testPiePickSkipsDonutHole() {
+		// Same slices as above, but with a hole of half the 50 unit radius:
+		// everything closer than 25 units to the center belongs to no slice.
+		var style:TrailStyle = {groups: ["a" => 0, "b" => 1, "c" => 2], colorPalette: [0xFF0000, 0x00FF00, 0x0000FF], innerRadius: 0.5};
+		var pie = newPie(style, [1.0, 1.0, 2.0], ["a", "b", "c"]);
+
+		// Inside the hole -> miss, even though a slice covers that angle.
+		Assert.isNull(pie.pick(new Point(60, 50), 1.0), "Inside the donut hole nothing is picked");
+		Assert.isNull(pie.pick(new Point(45, 50), 1.0), "Inside the donut hole nothing is picked on any angle");
+
+		// Exactly on the hole boundary counts as a hit, like the outer edge.
+		var onHole = pie.pick(new Point(75, 50), 1.0);
+		Assert.notNull(onHole, "The hole boundary still hits");
+		Assert.equals("a", onHole.group);
+
+		// Inside the ring of a slice -> normal slice hit.
+		var inRing = pie.pick(new Point(85, 50), 1.0);
+		Assert.notNull(inRing, "The ring is pickable");
+		Assert.equals("a", inRing.group);
+
+		var onLeft = pie.pick(new Point(5, 50), 1.0);
+		Assert.notNull(onLeft, "The ring is pickable on every angle");
+		Assert.equals("c", onLeft.group);
+
+		// The anchor of a donut slice sits in the ring, not in the hole.
+		Assert.isTrue(inRing.corePoint != null && inRing.corePoint.x > 75, "Slice anchors stay on the ring side of the hole");
+	}
 }

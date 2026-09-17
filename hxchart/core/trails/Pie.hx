@@ -16,6 +16,8 @@ typedef PieData<Tx, Ty> = {
 		x:Tx, y:Ty
 	},
 	segments:Array<ArcSegment>,
+	/** Inner (donut hole) arc; empty for a plain pie. */
+	innerSegments:Array<ArcSegment>,
 	startAngle:Float,
 	endAngle:Float,
 	alpha:Float,
@@ -27,6 +29,9 @@ typedef PieData<Tx, Ty> = {
 }
 
 class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
+	/** Largest accepted `TrailStyle.innerRadius`: a thinner ring would not be visible. */
+	public static inline final MAX_INNER_RADIUS:Float = 0.95;
+
 	public var coordSystem:CoordinateSystem;
 
 	public var colors:Array<Int>;
@@ -34,6 +39,13 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 	public var trailInfo:TrailInfo<Tx, Ty>;
 
 	public var dataByGroup:Array<Array<PieData<Tx, Ty>>> = [];
+
+	/**
+	 * Resolved donut hole as a fraction of the outer radius (0 = plain pie),
+	 * read from `TrailStyle.innerRadius` in `setData` and clamped to
+	 * `MAX_INNER_RADIUS`. Backends read this value instead of the raw style.
+	 */
+	public var innerRadius:Float = 0;
 
 	/** Center and radius of the pie in core coordinates, set by `positionData`. */
 	var pieCenter:Point;
@@ -105,6 +117,9 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 		colors = [];
 		dataByGroup = [];
 		sumPerGroup = [];
+		// Resolved before the slices are built, so a style-only update (which
+		// re-runs `setData` but not `positionData`) still lands everywhere.
+		innerRadius = resolveInnerRadius(style.innerRadius);
 		var x = newData.x;
 		var y = newData.y;
 		// A pie has no axes to anchor its categories: every slice is a category
@@ -140,6 +155,7 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 					y: y[i]
 				},
 				segments: [],
+				innerSegments: [],
 				alpha: 1,
 				borderAlpha: 1,
 				borderColor: 0x000000,
@@ -235,6 +251,33 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 				}
 			}
 		}
+
+		// The sweep of a slice is a proportion of the data sum, so the angles
+		// belong to this stage: a style-only update re-runs `setData` without a
+		// `positionData` pass (see `InvalidationTools.needsPosition`) and the
+		// renderer still has to know how wide the slices are.
+		// All slices share one pie, so the angles accumulate across all groups.
+		var lastAngle:Float = 0;
+		for (group in dataByGroup) {
+			for (dataPoint in group) {
+				final sweepAngle:Float = ((xAccess.kind == Numeric ? xAccess.toNumber(dataPoint.values.x) : yAccess.toNumber(dataPoint.values.y)) / sumAllPoints) * 360; // angle in degrees
+				dataPoint.startAngle = lastAngle;
+				dataPoint.endAngle = lastAngle + sweepAngle;
+				lastAngle = dataPoint.endAngle;
+			}
+		}
+
+		// The hole is a style input of the arc geometry: refresh it here too, so
+		// a style-only update does not leave stale segments behind.
+		rebuildArcGeometry();
+	}
+
+	/** Clamps `TrailStyle.innerRadius` to a drawable fraction of the outer radius. */
+	static function resolveInnerRadius(value:Null<Float>):Float {
+		if (value == null || Math.isNaN(value) || value < 0) {
+			return 0;
+		}
+		return value > MAX_INNER_RADIUS ? MAX_INNER_RADIUS : value;
 	}
 
 	function applyAlpha(dataAlpha:StyleValue<Float>, length:Int, uniqueGroupsNum:Int) {
@@ -280,21 +323,32 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 		pieCenter = center;
 		pieRadius = radius;
 
-		// All slices share one pie, so the angles accumulate across all groups.
-		var lastAngle:Float = 0;
+		// The angles are computed in `setData` (they only depend on the data);
+		// positioning only supplies the center and radius the arcs are drawn at.
+		rebuildArcGeometry();
+	}
+
+	/**
+	 * Recomputes the arc geometry of every slice from its angles and the
+	 * current radii: the outer arc and — for a donut (`innerRadius > 0`) — the
+	 * inner arc bounding the hole. A no-op before the pie has been positioned.
+	 */
+	function rebuildArcGeometry():Void {
+		if (pieCenter == null) {
+			return;
+		}
+		final holeRadius = pieRadius * innerRadius;
 		for (group in dataByGroup) {
 			for (dataPoint in group) {
-				final sweepAngle:Float = ((xAccess.kind == Numeric ? xAccess.toNumber(dataPoint.values.x) : yAccess.toNumber(dataPoint.values.y)) / sumAllPoints) * 360; // angle in degrees
-				dataPoint.startAngle = lastAngle;
-				dataPoint.endAngle = lastAngle + sweepAngle;
-				dataPoint.segments = Trigonometry.calculateArc(dataPoint.startAngle, dataPoint.endAngle, center, radius);
-				lastAngle = dataPoint.endAngle;
+				dataPoint.segments = Trigonometry.calculateArc(dataPoint.startAngle, dataPoint.endAngle, pieCenter, pieRadius);
+				dataPoint.innerSegments = holeRadius > 0 ? Trigonometry.calculateArc(dataPoint.startAngle, dataPoint.endAngle, pieCenter, holeRadius) : [];
 			}
 		}
 	}
 
 	/**
-	 * Core-space anchor of a slice: the middle of the wedge at half radius.
+	 * Core-space anchor of a slice: the middle of the wedge at half radius, or
+	 * the middle of the ring for a donut (so it never lands inside the hole).
 	 */
 	public function sliceAnchor(groupIndex:Int, pointIndex:Int):Point {
 		if (pieCenter == null) {
@@ -306,12 +360,14 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 		}
 		final dataPoint = group[pointIndex];
 		final midAngle = (dataPoint.startAngle + dataPoint.endAngle) / 2 * Math.PI / 180;
-		return new Point(pieCenter.x + Math.cos(midAngle) * pieRadius / 2, pieCenter.y + Math.sin(midAngle) * pieRadius / 2);
+		final anchorRadius = pieRadius * (1 + innerRadius) / 2;
+		return new Point(pieCenter.x + Math.cos(midAngle) * anchorRadius, pieCenter.y + Math.sin(midAngle) * anchorRadius);
 	}
 
 	/**
 	 * Returns the slice whose wedge contains `corePoint`, or null when the
-	 * point lies outside the pie circle.
+	 * point lies outside the pie circle or inside a donut hole. Points exactly
+	 * on either boundary count as hits.
 	 */
 	public function pick(corePoint:Point, corePerPixel:Float):Null<PickResult<Tx, Ty>> {
 		if (pieCenter == null) {
@@ -319,7 +375,12 @@ class Pie<Tx, Ty> implements DataLayer<Tx, Ty> implements HitTester<Tx, Ty> {
 		}
 		final dx = corePoint.x - pieCenter.x;
 		final dy = corePoint.y - pieCenter.y;
-		if (dx * dx + dy * dy > pieRadius * pieRadius) {
+		final distanceSq = dx * dx + dy * dy;
+		if (distanceSq > pieRadius * pieRadius) {
+			return null;
+		}
+		final holeRadius = pieRadius * innerRadius;
+		if (holeRadius > 0 && distanceSq < holeRadius * holeRadius) {
 			return null;
 		}
 		var angle = Math.atan2(dy, dx) * 180 / Math.PI;

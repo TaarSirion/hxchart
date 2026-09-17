@@ -62,6 +62,8 @@ The spec is plain serializable data. `SpecTools.normalize` fills all defaults
         - ?size:StyleValue<Float>
         - ?positionOption:PositionOption (bars; defaults to `stacked`)
         - ?borderStyle:BorderStyle
+        - ?innerRadius:Float Pie trails only: inner radius of the donut hole as a
+          fraction of the outer radius (absent or 0 = a plain pie, clamped to 0.95).
     - ?axisIds:Array<String> Axes to use, in order [xAxis, yAxis].
 - ?axes:Array<AxisSpec> Declared axes; absent axes are inferred from the data.
     - id:String Unique axis id, referenced by `axisIds`.
