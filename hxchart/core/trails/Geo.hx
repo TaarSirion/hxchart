@@ -24,11 +24,15 @@ typedef GeoData<Tx, Ty> = {
  * Geo trail: projects the trail's longitude/latitude data through the
  * `EqualEarth` projection and keeps the projected point per data index.
  *
- * Work in progress: the data is held as one flat, index-aligned list (the
- * `dataByGroup` name is kept from the original draft, but no grouping is
- * applied yet) and the projection itself is still the current draft - the
- * calculation is deliberately left untouched here, this class only provides
- * the wiring needed for a renderer to draw it.
+ * The data is grouped like the other trail calculations: one bucket per
+ * registered group, in registry order. A group is one ring / one line of the
+ * geometry, so a renderer draws each group as its own subpath and never
+ * connects the end of one state (or the outer ring of a polygon) to the start
+ * of the next - which is what makes a `Polygon` with holes and a `MultiPolygon`
+ * drawable from a single trail (`GeoJson.toTrailData` produces exactly that).
+ *
+ * The projection itself is still the current draft: the calculation is left
+ * untouched here.
  *
  * `coordSystem` is accepted for parity with the other trail calculations and
  * is not read: the projected points live in the projection's own coordinate
@@ -41,8 +45,11 @@ class Geo<Tx, Ty> implements DataLayer<Tx, Ty> {
 
 	public var trailInfo:TrailInfo<Tx, Ty>;
 
-	/** Projected data points, in data order (see the class doc on grouping). */
-	public var dataByGroup:Array<GeoData<Tx, Ty>> = [];
+	/**
+	 * Projected data points per group, aligned with the group registry
+	 * (`TrailStyle.groups`), in data order inside each group.
+	 */
+	public var dataByGroup:Array<Array<GeoData<Tx, Ty>>> = [];
 
 	var xAccess:ValueAccess<Tx>;
 	var yAccess:ValueAccess<Ty>;
@@ -63,12 +70,30 @@ class Geo<Tx, Ty> implements DataLayer<Tx, Ty> {
 
 	/**
 	 * Builds one record per data index: `x` is the longitude, `y` the latitude,
-	 * both converted to radians with the draft's conversion (unchanged).
+	 * both converted to radians with the draft's conversion (unchanged), and
+	 * files the record into the bucket of its group.
 	 */
 	public function setData(newData:TrailData<Tx, Ty>, style:TrailStyle):Void {
 		dataByGroup = [];
+		final registry = style != null ? style.groups : null;
+		final buckets = registry != null ? countGroups(registry) : 1;
+		for (i in 0...buckets) {
+			dataByGroup.push([]);
+		}
+		final groupsArr = newData.getGroups();
 		for (i in 0...newData.x.length) {
-			dataByGroup.push({
+			// A trail built without a group registry (a direct calculation call)
+			// lands in the single bucket; an unregistered name falls back to it
+			// too instead of failing the whole calculation.
+			var groupIndex = 0;
+			if (registry != null) {
+				final index = registry.get(groupsArr[i]);
+				groupIndex = index == null ? 0 : index;
+			}
+			if (groupIndex >= dataByGroup.length) {
+				continue;
+			}
+			dataByGroup[groupIndex].push({
 				longitude: xAccess.toNumber(newData.x[i]) * Math.PI / 180,
 				latitude: yAccess.toNumber(newData.y[i]) * Math.PI / 180,
 				coords: new Point(0, 0)
@@ -76,10 +101,20 @@ class Geo<Tx, Ty> implements DataLayer<Tx, Ty> {
 		}
 	}
 
+	static function countGroups(registry:Map<String, Int>):Int {
+		var count = 0;
+		for (_ in registry.keys()) {
+			count++;
+		}
+		return count;
+	}
+
 	/** Projects every record (the projection call of the draft, unchanged). */
 	public function positionData(style:TrailStyle):Void {
-		for (v in dataByGroup) {
-			v.coords = EqualEarth.calcProjection(v.longitude, v.latitude);
+		for (group in dataByGroup) {
+			for (v in group) {
+				v.coords = EqualEarth.calcProjection(v.longitude, v.latitude);
+			}
 		}
 	}
 }

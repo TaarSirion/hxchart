@@ -10,7 +10,7 @@ class EqualEarth {
     static final A4 = 0.003796;
 
     public static function calcProjection(longitude: Float, latitude:Float):Point {
-        var intermediteAngle = Math.asin(M * latitude);
+        var intermediteAngle = Math.asin(M * Math.sin(latitude));
 
         var l2 = Math.pow(intermediteAngle, 2);
         var l6 = Math.pow(intermediteAngle, 6);

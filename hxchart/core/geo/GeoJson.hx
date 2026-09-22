@@ -3,9 +3,6 @@ package hxchart.core.geo;
 import haxe.Exception;
 import haxe.Json;
 import hxchart.core.data.DataLayer.TrailData;
-import hxchart.core.spec.TraceSpec;
-import hxchart.core.styling.TrailStyle;
-import hxchart.core.trails.TrailTypes;
 
 /**
  * One geometry part of a GeoJSON feature: a polygon ring, or one line of a
@@ -49,11 +46,15 @@ typedef GeoJsonFeature = {
  *  - `parse` keeps the structure of the file (features, their parts, names and
  *    geometry types) and is what a caller wanting to inspect or filter the data
  *    uses;
- *  - `toTraces` returns ready-made `TraceSpec`s: one trace per feature, with the
- *    feature's rings/lines as its groups, so a `Polygon` with holes becomes one
- *    filled shape whose holes stay holes (the SVG backend fills a single path
- *    with the non-zero winding rule, which is what RFC 7946 ring winding -
- *    outer counter-clockwise, holes clockwise - is for).
+ *  - `toTrailData` turns a whole document into one trail: every ring/line of
+ *    every feature becomes a group, so a map of many features (the states of a
+ *    country, or one polygon with holes) is drawn as one shape - the geo
+ *    calculation keeps groups apart and the renderer draws them as separate
+ *    subpaths of a single path, which is what keeps the non-zero winding rule
+ *    punching holes instead of filling them (RFC 7946 winds outer rings
+ *    counter-clockwise and holes clockwise). Group names carry the feature name
+ *    (`"Bayern"`, `"Bayern (hole 1)"`, `"Bayern (part 1)"`), so they read well
+ *    in a legend.
  *
  * Not supported: `Point`/`MultiPoint` (the geo trail draws lines and areas, not
  * scattered points) - parsing throws for those instead of drawing something
@@ -98,25 +99,24 @@ class GeoJson {
 	}
 
 	/**
-	 * Parses GeoJSON straight into traces for `ChartSpec.traces`: one trace per
-	 * feature, its rings/lines registered as groups.
+	 * Parses a GeoJSON document into one trail's data: `x` = longitude and
+	 * `y` = latitude in degrees, with one group per ring/line part (see the
+	 * class doc).
 	 *
-	 * @param text A GeoJSON string (see `parse`).
-	 * @param style Optional. Trail style applied to every trace (copied per
-	 *   trace, so the caller can still tweak one of them afterwards). When
-	 *   absent, the spec layer fills its defaults.
+	 * This is the form a chart spec wants:
+	 *
+	 * ```haxe
+	 * traces: [{type: geo, data: GeoJson.toTrailData(text), style: {...}}]
+	 * ```
+	 *
+	 * @throws Exception Like `parse`.
 	 */
-	public static function toTraces(text:String, ?style:TrailStyle):Array<TraceSpec<Float, Float>> {
+	public static function toTrailData(text:String):TrailData<Float, Float> {
 		final features = parse(text);
-		final traces:Array<TraceSpec<Float, Float>> = [];
-		final usedIds:Map<String, Bool> = new Map();
-		for (i => f in features) {
-			if (f.parts.length == 0) {
-				continue;
-			}
-			final x:Array<Float> = [];
-			final y:Array<Float> = [];
-			final groups:Array<String> = [];
+		final x:Array<Float> = [];
+		final y:Array<Float> = [];
+		final groups:Array<String> = [];
+		for (f in features) {
 			for (part in f.parts) {
 				for (value in part.data.x) {
 					x.push(value);
@@ -126,21 +126,8 @@ class GeoJson {
 					y.push(value);
 				}
 			}
-			// Trace ids must be unique: a repeated feature name falls back to a
-			// suffixed id instead of letting the spec layer throw.
-			var id = f.name;
-			if (usedIds.exists(id)) {
-				id = f.name + "_" + i;
-			}
-			usedIds.set(id, true);
-			traces.push({
-				type: geo,
-				id: id,
-				data: {x: x, y: y, groups: groups},
-				style: copyStyle(style)
-			});
 		}
-		return traces;
+		return {x: x, y: y, groups: groups};
 	}
 
 	static function featureCollection(value:Dynamic):Array<GeoJsonFeature> {
@@ -293,10 +280,6 @@ class GeoJson {
 		if (value == null) {
 			throw new Exception('GeoJson: "$what" without a coordinates array.');
 		}
-	}
-
-	static function copyStyle(style:TrailStyle):TrailStyle {
-		return style == null ? null : Reflect.copy(style);
 	}
 
 	static function geometryType(value:Dynamic):String {
