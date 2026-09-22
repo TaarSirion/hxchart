@@ -13,6 +13,8 @@ import hxchart.core.data.DataLayer.TrailData;
  * Beware `axisInfo` is mandatory for some types of trails:
  * - scatter
  * - bar
+ * - geo (the pair provides the value types of the longitude/latitude data; no
+ *   axis is drawn from it yet)
  * @param data The data that should be shown.
  * @param type Type of trail that should be used.
  * @param style Optional. Style of the trail. Beware, this will reset if an additional trail is added to the plot, to keep styling consistent.
@@ -30,7 +32,7 @@ import hxchart.core.data.DataLayer.TrailData;
 
 	public function validate() {
 		switch (type) {
-			case scatter | line | bar:
+			case scatter | line | bar | geo:
 				if (data.x == null || data.y == null) {
 					throw new Exception("No data available. Please set x and y on trailInfo.data.");
 				}
