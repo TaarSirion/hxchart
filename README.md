@@ -1,7 +1,8 @@
-# hxchart
+# hxchart-core
 
+`hxchart-core` is the backend-agnostic core of `hxchart`. It provides the declarative chart specification and the calculations behind a chart: axis inference, ticks, layout, legends, coordinates and trail geometry, hit testing and zooming.
 
-`hxchart` is a library for creating charts. It is based on top of `haxeui` using its flexibility to allow easier creation of charts for different targets/backends.
+It does not draw anything itself. Rendering backends consume the normalized chart — see `hxchart-haxeui` and `hxchart-js`.
 
 It is still in early development and rather featureless, but will hopefully see a lot of development over the coming months.
 
@@ -9,37 +10,34 @@ For examples of charts look here: https://taarsirion.github.io/hxchart/
 
 ## Installation
 ```
-haxelib install haxeui-core
-haxelib install haxeui-html5
-haxelib install hxchart
+haxelib install hxchart-core
 ```
 
 ## Usage
-```
-import hxchart.haxeui.plot.Chart;
-import haxe.ui.Toolkit;
-import haxe.ui.HaxeUIApp;
-public static function main() {
-    var app = new HaxeUIApp();
-    // A chart is defined declaratively through a ChartSpec. Axis types are
-    // inferred from the data (Float -> linear, String -> categorical, Date -> date).
-    var chart = new Chart({
-        traces: [{
-            type: scatter,          // scatter | line | bar | pie
-            data: {                 // x/y values share their index; groups are optional
-                x: [1, 2, 3],
-                y: [1, 2, 3]
-            }
-        }]
-    });
-    chart.left = 0;
-    chart.top = 0;
-    chart.percentWidth = 100; // Using percentageWidth or Height allows for responsive charts.
-    chart.height = 500;
-    app.ready(function() {
-        app.addComponent(chart);
-        app.start();
-    });
+A chart is defined declaratively through a `ChartSpec`. Axis types are inferred
+from the data (Float -> linear, String -> categorical, Date -> date), and
+`SpecTools.normalize` fills in all defaults, returning the compile target that
+renderers use.
+
+```haxe
+import hxchart.core.spec.ChartSpec;
+import hxchart.core.spec.SpecTools;
+import hxchart.core.trails.TrailTypes;
+
+class Example {
+    static function main() {
+        var spec:ChartSpec<Float, Float> = {
+            traces: [{
+                type: scatter, // scatter | line | bar | pie | geo
+                data: {        // x/y values share their index; groups are optional
+                    x: [1.0, 2.0, 3.0],
+                    y: [1.0, 4.0, 9.0]
+                }
+            }]
+        };
+        var chart = SpecTools.normalize(spec);
+        trace(chart.trails.length); // 1
+    }
 }
 ```
 
@@ -49,7 +47,7 @@ The spec is plain serializable data. `SpecTools.normalize` fills all defaults
 
 ```
 - traces:Array<TraceSpec<Tx, Ty>> One entry per trail.
-    - type TrailTypes (scatter | line | bar | pie)
+    - type TrailTypes (scatter | line | bar | pie | geo)
     - data:TrailData
         - x:Array<Tx>
         - y:Array<Ty>
@@ -75,8 +73,8 @@ The spec is plain serializable data. `SpecTools.normalize` fills all defaults
 - ?interactions:Array<InteractionSpec> Defaults to [Tooltip]. Tooltip | Zoom | Brush | LegendToggle
 ```
 
-Updating a chart later passes a new spec: `chart.update(spec)` (currently
-rebuilds the chart; incremental updates are on the roadmap).
+Renderers expose `update(spec)`; the current backends rebuild the chart
+(incremental updates are on the roadmap).
 
 # Roadmap for features
 - Add grouping for values and a legend displaying the grouping. 
@@ -85,7 +83,5 @@ rebuilds the chart; incremental updates are on the roadmap).
     - Customizing options for group color, legend title, legend position, legend fontsize, legend fontfamily, legend border (style, size, color), legend margin, legend padding.
 - Increase customizing options. 
 - Change size and color of points depending on a weight
-- Add linechart
 - Repeat x or y values, depending on the larger array
 - Add Histogram 
-- Add piechart
