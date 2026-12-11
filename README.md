@@ -27,7 +27,7 @@ import hxchart.core.trails.TrailTypes;
 class Example {
     static function main() {
         var spec:ChartSpec<Float, Float> = {
-            traces: [{
+            trails: [{
                 type: scatter, // scatter | line | bar | pie | geo
                 data: {        // x/y values share their index; groups are optional
                     x: [1.0, 2.0, 3.0],
@@ -43,17 +43,17 @@ class Example {
 
 ### ChartSpec
 The spec is plain serializable data. `SpecTools.normalize` fills all defaults
-(trace ids, axes, styling, groups, palette) in one place.
+(trail ids, axes, styling, groups, palette) in one place.
 
 ```
-- traces:Array<TraceSpec<Tx, Ty>> One entry per trail.
+- trails:Array<TrailSpec<Tx, Ty>> One entry per trail.
     - type TrailTypes (scatter | line | bar | pie | geo)
     - data:TrailData
         - x:Array<Tx>
         - y:Array<Ty>
         - ?groups:Array<String> When absent, pie slices are grouped per label and
           other charts use the single implicit group "1".
-    - ?id:String Stable trace id; defaults to "trace_<index>". Must be unique.
+    - ?id:String Stable trail id; defaults to "trail_<index>". Must be unique.
     - ?style:TrailStyle
         - ?colorPalette:Array<Int> Colors to use. For simpler usage, use `ColorPalettes`.
         - ?alpha:StyleValue<Float> Global | PerPoint | PerGroup
@@ -65,7 +65,7 @@ The spec is plain serializable data. `SpecTools.normalize` fills all defaults
     - ?axisIds:Array<String> Axes to use, in order [xAxis, yAxis].
 - ?axes:Array<AxisSpec> Declared axes; absent axes are inferred from the data.
     - id:String Unique axis id, referenced by `axisIds`.
-    - ?type:AxisTypes Inferred from the trace data when absent.
+    - ?type:AxisTypes Inferred from the trail data when absent.
     - ?title / ?subTitle
     - ?rotation:Int Defaults to 0 (first axis) and 90 (second).
 - ?layout:LayoutSpec

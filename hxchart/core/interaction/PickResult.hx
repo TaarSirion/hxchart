@@ -6,9 +6,9 @@ import hxchart.core.utils.Point;
  * Result of a hit test: identifies the picked element and carries the data
  * needed to render a tooltip.
  *
- * Core hit testers fill the identity fields (trace/point/group); the renderer
+ * Core hit testers fill the identity fields (trail/point/group); the renderer
  * that owns the element enriches the result with the visual fields.
- * @param traceId Id of the trail the element belongs to.
+ * @param trailId Id of the trail the element belongs to.
  * @param pointIndex Index of the element within its group's data.
  * @param groupIndex Index of the element's group.
  * @param group Name of the element's group.
@@ -25,7 +25,7 @@ import hxchart.core.utils.Point;
  *   or interpolated line anchor).
  */
 typedef PickResult<Tx, Ty> = {
-	traceId:String,
+	trailId:String,
 	pointIndex:Int,
 	groupIndex:Int,
 	group:String,

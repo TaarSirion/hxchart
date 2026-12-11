@@ -519,7 +519,7 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements H
 				final inside = corePoint.x >= xMin && corePoint.x <= xMax && corePoint.y >= yMin && corePoint.y <= yMax;
 				if (inside) {
 					return {
-						traceId: trailInfo.id,
+						trailId: trailInfo.id,
 						pointIndex: j,
 						groupIndex: i,
 						group: TrailStyleTools.groupNameFor(trailInfo.style.groups, i),

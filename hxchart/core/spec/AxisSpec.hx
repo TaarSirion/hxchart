@@ -4,9 +4,9 @@ import hxchart.core.axis.AxisTitle;
 import hxchart.core.axis.AxisTypes;
 
 /**
- * One axis of a `ChartSpec`, referenced by traces through `TraceSpec.axisIds`.
+ * One axis of a `ChartSpec`, referenced by trails through `TrailSpec.axisIds`.
  * @param id Unique axis id.
- * @param type Optional. Inferred from the trace data when absent.
+ * @param type Optional. Inferred from the trail data when absent.
  * @param title Optional. Title displayed at the axis.
  * @param subTitle Optional. Subtitle displayed at the axis.
  * @param rotation Optional. Defaults to 0 for the first axis and 90 for the second.

@@ -106,7 +106,7 @@ class GeoJson {
 	 * This is the form a chart spec wants:
 	 *
 	 * ```haxe
-	 * traces: [{type: geo, data: GeoJson.toTrailData(text), style: {...}}]
+	 * trails: [{type: geo, data: GeoJson.toTrailData(text), style: {...}}]
 	 * ```
 	 *
 	 * @throws Exception Like `parse`.

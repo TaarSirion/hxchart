@@ -106,7 +106,7 @@ class TestHitTester extends utest.Test {
 		// Point (5, 5) in a 0..10 range over the 0..100 core space -> coord (50, 50).
 		var hit = scatter.pick(new Point(50, 50), 1.0);
 		Assert.notNull(hit, "Center of a point is hit");
-		Assert.equals("scatter", hit.traceId);
+		Assert.equals("scatter", hit.trailId);
 		Assert.equals(0, hit.groupIndex);
 		Assert.equals(0, hit.pointIndex);
 		Assert.equals(5.0, hit.values.x);
@@ -138,7 +138,7 @@ class TestHitTester extends utest.Test {
 		// The value-10 bar spans core y [0, 100] (from the zero line up).
 		var hit = bar.pick(new Point(left + expectedWidth / 2, 50.0), 1.0);
 		Assert.notNull(hit, "Inside the bar rect is hit");
-		Assert.equals("bar", hit.traceId);
+		Assert.equals("bar", hit.trailId);
 		Assert.equals(0, hit.groupIndex);
 		Assert.equals(0, hit.pointIndex);
 		Assert.equals("CatX1", hit.values.x);

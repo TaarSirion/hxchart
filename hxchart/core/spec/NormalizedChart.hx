@@ -8,7 +8,7 @@ import hxchart.core.trails.TrailInfo;
  */
 @:structInit class NormalizedChart<Tx, Ty> {
 	public var trails:Array<TrailInfo<Tx, Ty>>;
-	/** Group registry across all traces, in order of first appearance. */
+	/** Group registry across all trails, in order of first appearance. */
 	public var groups:Map<String, Int>;
 	/**
 	 * Group names ordered by registry index, aligned with `palette`. Use this

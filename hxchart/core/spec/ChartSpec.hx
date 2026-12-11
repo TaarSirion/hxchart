@@ -8,15 +8,15 @@ package hxchart.core.spec;
  *
  * The spec is plain data: it can be built, stored and `Json.stringify`-ed,
  * which is what spec diffing in later phases relies on.
- * @param traces One entry per trail of the chart.
- * @param axes Optional. Declared axes, referenced by traces through
- *   `TraceSpec.axisIds`. When absent, a shared axis pair `"x"` (rotation 0)
+ * @param trails One entry per trail of the chart.
+ * @param axes Optional. Declared axes, referenced by trails through
+ *   `TrailSpec.axisIds`. When absent, a shared axis pair `"x"` (rotation 0)
  *   and `"y"` (rotation 90) is used, with axis types inferred from the data.
  * @param layout Optional. Layout options (legend, title).
  * @param interactions Optional. Interaction behaviors; defaults to `[Tooltip]`.
  */
 @:structInit class ChartSpec<Tx, Ty> {
-	public var traces:Array<TraceSpec<Tx, Ty>>;
+	public var trails:Array<TrailSpec<Tx, Ty>>;
 	@:optional public var axes:Array<AxisSpec>;
 	@:optional public var layout:LayoutSpec;
 	@:optional public var interactions:Array<InteractionSpec>;

@@ -442,7 +442,7 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 				if (distSq <= radius * radius && distSq < bestDist) {
 					bestDist = distSq;
 					best = {
-						traceId: chartInfo.id,
+						trailId: chartInfo.id,
 						pointIndex: j,
 						groupIndex: i,
 						group: TrailStyleTools.groupNameFor(chartInfo.style.groups, i),

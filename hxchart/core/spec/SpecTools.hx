@@ -10,7 +10,7 @@ import hxchart.core.optimization.OptimizationInfo;
 
 /**
  * Turns a `ChartSpec` into the internal compile target: one `TrailInfo` per
- * trace, with axis inference, per-type style defaults, the group registry and
+ * trail, with axis inference, per-type style defaults, the group registry and
  * the chart palette all filled in one place. Pure core — no haxeui.
  */
 class SpecTools {
@@ -19,11 +19,11 @@ class SpecTools {
 	 *
 	 * @param defaultColors Optional. Provider for `n` default palette colors
 	 *   (e.g. the haxeui layer passes `ColorPalettes.defaultColors`). When
-	 *   absent, traces without an explicit `colorPalette` keep a null palette.
+	 *   absent, trails without an explicit `colorPalette` keep a null palette.
 	 */
 	public static function normalize<Tx, Ty>(spec:ChartSpec<Tx, Ty>, ?defaultColors:Int->Array<Int>):NormalizedChart<Tx, Ty> {
-		if (spec.traces == null || spec.traces.length == 0) {
-			throw new Exception("A ChartSpec needs at least one trace.");
+		if (spec.trails == null || spec.trails.length == 0) {
+			throw new Exception("A ChartSpec needs at least one trail.");
 		}
 
 		final axes = buildAxes(spec);
@@ -33,20 +33,20 @@ class SpecTools {
 		var groupNumber = 0;
 		final usedIds:Map<String, Bool> = new Map();
 
-		for (i => trace in spec.traces) {
-			final id = trace.id != null ? trace.id : 'trace_${i}';
+		for (i => trail in spec.trails) {
+			final id = trail.id != null ? trail.id : 'trail_${i}';
 			if (usedIds.exists(id)) {
-				throw new Exception('Duplicate trace id "$id". Trace ids must be unique.');
+				throw new Exception('Duplicate trail id "$id". Trail ids must be unique.');
 			}
 			usedIds.set(id, true);
 
 			final trailInfo:TrailInfo<Tx, Ty> = {
-				data: trace.data,
-				type: trace.type,
-				axisInfo: resolveAxisPair(trace, axes.order, axes.infos),
-				style: trace.style == null ? {} : trace.style,
-				optimizationInfo: trace.optimizationInfo,
-				events: trace.events,
+				data: trail.data,
+				type: trail.type,
+				axisInfo: resolveAxisPair(trail, axes.order, axes.infos),
+				style: trail.style == null ? {} : trail.style,
+				optimizationInfo: trail.optimizationInfo,
+				events: trail.events,
 				id: id
 			};
 			trailInfo.validate();
@@ -55,7 +55,7 @@ class SpecTools {
 
 			// A pie has no axes to anchor its categories: every slice is a
 			// category of its own, so grouping follows the effective groups.
-			final groupNames = switch (trace.type) {
+			final groupNames = switch (trail.type) {
 				case pie:
 					Pie.effectiveGroups(trailInfo.data);
 				case _:
@@ -139,11 +139,11 @@ class SpecTools {
 		return {order: order, infos: infos};
 	}
 
-	/** Resolves the `[xAxis, yAxis]` pair of a trace to shared instances. */
-	static function resolveAxisPair<Tx, Ty>(trace:TraceSpec<Tx, Ty>, order:Array<String>, infos:Map<String, AxisInfo>):Array<AxisInfo> {
-		final ids = trace.axisIds != null ? trace.axisIds : [order[0], order[1]];
+	/** Resolves the `[xAxis, yAxis]` pair of a trail to shared instances. */
+	static function resolveAxisPair<Tx, Ty>(trail:TrailSpec<Tx, Ty>, order:Array<String>, infos:Map<String, AxisInfo>):Array<AxisInfo> {
+		final ids = trail.axisIds != null ? trail.axisIds : [order[0], order[1]];
 		if (ids.length != 2) {
-			throw new Exception('Trace "${trace.id}" must reference exactly 2 axes via `axisIds`.');
+			throw new Exception('Trail "${trail.id}" must reference exactly 2 axes via `axisIds`.');
 		}
 		return [lookupAxis(ids[0], infos, order), lookupAxis(ids[1], infos, order)];
 	}
@@ -157,8 +157,8 @@ class SpecTools {
 
 	/**
 	 * Runs the axis type/tick inference once per axis instance, so shared axes
-	 * are inferred from the first trace that uses them. Falls back to the other
-	 * axis values when a pie trace leaves one value array null.
+	 * are inferred from the first trail that uses them. Falls back to the other
+	 * axis values when a pie trail leaves one value array null.
 	 */
 	static function fillAxisData<Tx, Ty>(trailInfo:TrailInfo<Tx, Ty>):Void {
 		final xSource:Array<Tx> = trailInfo.data.x != null ? trailInfo.data.x : cast trailInfo.data.y;

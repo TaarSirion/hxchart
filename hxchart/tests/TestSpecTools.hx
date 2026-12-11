@@ -21,7 +21,7 @@ class TestSpecTools extends utest.Test {
 
 	public function testAxisInference() {
 		var spec:ChartSpec<Float, String> = {
-			traces: [{type: scatter, data: {x: [1.0, 2.0], y: ["a", "b"]}}]
+			trails: [{type: scatter, data: {x: [1.0, 2.0], y: ["a", "b"]}}]
 		};
 		var normalized = SpecTools.normalize(spec);
 		var trail = normalized.trails[0];
@@ -37,7 +37,7 @@ class TestSpecTools extends utest.Test {
 	public function testDateAxisInference() {
 		var dates = [new Date(2025, 0, 1, 0, 0, 0), new Date(2025, 0, 2, 0, 0, 0)];
 		var spec:ChartSpec<Date, Float> = {
-			traces: [{type: line, data: {x: dates, y: [1.0, 2.0]}}]
+			trails: [{type: line, data: {x: dates, y: [1.0, 2.0]}}]
 		};
 		var trail = SpecTools.normalize(spec).trails[0];
 		Assert.equals(date, trail.axisInfo[0].type, "Date values infer a date axis");
@@ -48,7 +48,7 @@ class TestSpecTools extends utest.Test {
 		// `false` is carried onto the AxisInfo.
 		var spec:ChartSpec<Float, Float> = {
 			axes: [{id: "x"}, {id: "y", gridlines: false}],
-			traces: [{type: line, data: {x: [1.0, 2.0], y: [1.0, 2.0]}}]
+			trails: [{type: line, data: {x: [1.0, 2.0], y: [1.0, 2.0]}}]
 		};
 		var trail = SpecTools.normalize(spec).trails[0];
 		Assert.isNull(trail.axisInfo[0].gridlines, "Gridlines default to shown (null)");
@@ -60,7 +60,7 @@ class TestSpecTools extends utest.Test {
 		var d2 = new Date(2025, 0, 2, 0, 0, 0);
 		var spec:ChartSpec<Date, Float> = {
 			axes: [{id: "time", type: date}, {id: "value", type: linear, rotation: 90}],
-			traces: [
+			trails: [
 				{type: line, axisIds: ["time", "value"], data: {x: [d1, d2], y: [1.0, 2.0]}},
 				{type: scatter, axisIds: ["time", "value"], data: {x: [d1, d2], y: [3.0, 4.0]}}
 			]
@@ -68,15 +68,15 @@ class TestSpecTools extends utest.Test {
 		var normalized = SpecTools.normalize(spec);
 		Assert.equals("time", normalized.trails[0].axisInfo[0].id);
 		Assert.equals("value", normalized.trails[0].axisInfo[1].id);
-		Assert.equals(normalized.trails[0].axisInfo[0], normalized.trails[1].axisInfo[0], "Traces sharing axisIds share the same AxisInfo instance");
+		Assert.equals(normalized.trails[0].axisInfo[0], normalized.trails[1].axisInfo[0], "Trails sharing axisIds share the same AxisInfo instance");
 	}
 
 	public function testDefaultStyleFilling() {
 		var spec:ChartSpec<Float, Float> = {
-			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
+			trails: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
 		};
 		var trail = SpecTools.normalize(spec).trails[0];
-		Assert.equals("trace_0", trail.id, "Trace ids default to trace_<index>");
+		Assert.equals("trail_0", trail.id, "Trail ids default to trail_<index>");
 		switch (trail.style.alpha) {
 			case Global(value):
 				Assert.floatEquals(1.0, value, "alpha defaults to Global(1)");
@@ -97,7 +97,7 @@ class TestSpecTools extends utest.Test {
 
 	public function testGroupRegistryAndPalette() {
 		var spec:ChartSpec<Float, Float> = {
-			traces: [{
+			trails: [{
 				type: scatter,
 				data: {x: [1.0, 2.0, 3.0], y: [1.0, 2.0, 3.0], groups: ["G1", "G2", "G1"]}
 			}]
@@ -116,7 +116,7 @@ class TestSpecTools extends utest.Test {
 
 	public function testPieGroupsArePerSlice() {
 		var spec:ChartSpec<Float, String> = {
-			traces: [{type: pie, data: {x: [1.0, 1.0, 1.0], y: ["a", "b", "c"]}}]
+			trails: [{type: pie, data: {x: [1.0, 1.0, 1.0], y: ["a", "b", "c"]}}]
 		};
 		var normalized = SpecTools.normalize(spec, defaultColors);
 		Assert.equals(3, Lambda.count(normalized.groups), "One group per slice");
@@ -126,7 +126,7 @@ class TestSpecTools extends utest.Test {
 
 	public function testUserPaletteIsKept() {
 		var spec:ChartSpec<Float, String> = {
-			traces: [{
+			trails: [{
 				type: pie,
 				data: {x: [1.0, 1.0, 1.0], y: ["a", "b", "c"]},
 				style: {colorPalette: [0x0000ff, 0xff0000, 0x00ff00]}
@@ -139,14 +139,14 @@ class TestSpecTools extends utest.Test {
 
 	public function testInteractionsDefaultToTooltip() {
 		var spec:ChartSpec<Float, Float> = {
-			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
+			trails: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
 		};
 		var normalized = SpecTools.normalize(spec);
 		Assert.equals(1, normalized.interactions.length);
 		Assert.equals(Tooltip, normalized.interactions[0]);
 
 		var explicit:ChartSpec<Float, Float> = {
-			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}}],
+			trails: [{type: scatter, data: {x: [1.0], y: [1.0]}}],
 			interactions: [Tooltip, Zoom(null), LegendToggle]
 		};
 		Assert.equals(3, SpecTools.normalize(explicit).interactions.length);
@@ -155,7 +155,7 @@ class TestSpecTools extends utest.Test {
 	public function testZoomAxisValidation() {
 		var spec:ChartSpec<Float, Float> = {
 			axes: [{id: "time"}, {id: "value"}],
-			traces: [{type: line, axisIds: ["time", "value"], data: {x: [1.0, 2.0], y: [1.0, 2.0]}}],
+			trails: [{type: line, axisIds: ["time", "value"], data: {x: [1.0, 2.0], y: [1.0, 2.0]}}],
 			interactions: [Zoom(["nope"])]
 		};
 		Assert.raises(() -> SpecTools.normalize(spec), Exception, "Zoom on an unknown axis must throw");
@@ -164,37 +164,37 @@ class TestSpecTools extends utest.Test {
 	public function testEventsPropagateToTrailInfo() {
 		final events:EventInfo = {onHover: ev -> ev};
 		var spec:ChartSpec<Float, Float> = {
-			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}, events: events}]
+			trails: [{type: scatter, data: {x: [1.0], y: [1.0]}, events: events}]
 		};
 		final trail = SpecTools.normalize(spec).trails[0];
-		Assert.equals(events, trail.events, "Trace events are carried into the normalized trail info");
+		Assert.equals(events, trail.events, "Trail events are carried into the normalized trail info");
 		Assert.equals(events.onHover, trail.events.onHover, "The onHover hook is the same instance");
 	}
 
 	public function testEventsDefaultToNull() {
 		var spec:ChartSpec<Float, Float> = {
-			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
+			trails: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
 		};
 		final trail = SpecTools.normalize(spec).trails[0];
-		Assert.isNull(trail.events, "Traces without events normalize to a null events field");
+		Assert.isNull(trail.events, "Trails without events normalize to a null events field");
 	}
 
 	public function testInvalidSpecsThrow() {
-		Assert.raises(() -> SpecTools.normalize(({traces: []}: ChartSpec<Float, Float>)), Exception);
-		Assert.raises(() -> SpecTools.normalize(({traces: [{type: scatter, data: {x: [1.0], y: [1.0]}, id: "a"}, {type: line, data: {x: [1.0], y: [1.0]}, id: "a"}]}: ChartSpec<Float, Float>)),
-			Exception, null, "Duplicate trace ids throw");
-		Assert.raises(() -> SpecTools.normalize(({traces: [{type: scatter, axisIds: ["time", "value"], data: {x: [1.0], y: [1.0]}}]}: ChartSpec<Float, Float>)), Exception,
+		Assert.raises(() -> SpecTools.normalize(({trails: []}: ChartSpec<Float, Float>)), Exception);
+		Assert.raises(() -> SpecTools.normalize(({trails: [{type: scatter, data: {x: [1.0], y: [1.0]}, id: "a"}, {type: line, data: {x: [1.0], y: [1.0]}, id: "a"}]}: ChartSpec<Float, Float>)),
+			Exception, null, "Duplicate trail ids throw");
+		Assert.raises(() -> SpecTools.normalize(({trails: [{type: scatter, axisIds: ["time", "value"], data: {x: [1.0], y: [1.0]}}]}: ChartSpec<Float, Float>)), Exception,
 			null, "Unknown axis ids throw");
-		Assert.raises(() -> SpecTools.normalize(({traces: [{type: scatter, axisIds: ["x"], data: {x: [1.0], y: [1.0]}}]}: ChartSpec<Float, Float>)), Exception,
+		Assert.raises(() -> SpecTools.normalize(({trails: [{type: scatter, axisIds: ["x"], data: {x: [1.0], y: [1.0]}}]}: ChartSpec<Float, Float>)), Exception,
 			null, "axisIds must reference exactly 2 axes");
-		Assert.raises(() -> SpecTools.normalize(({traces: [{type: bar, data: {x: [1.0, 2.0], y: ["a"]}}]}: ChartSpec<Float, String>)), Exception,
+		Assert.raises(() -> SpecTools.normalize(({trails: [{type: bar, data: {x: [1.0, 2.0], y: ["a"]}}]}: ChartSpec<Float, String>)), Exception,
 			null, "Mismatched x/y lengths throw during validation");
 	}
 
 	public function testDuplicateAxisIdsThrow() {
 		var spec:ChartSpec<Float, Float> = {
 			axes: [{id: "x"}, {id: "x"}],
-			traces: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
+			trails: [{type: scatter, data: {x: [1.0], y: [1.0]}}]
 		};
 		Assert.raises(() -> SpecTools.normalize(spec), Exception);
 	}

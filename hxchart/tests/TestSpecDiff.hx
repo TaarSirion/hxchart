@@ -7,7 +7,7 @@ import hxchart.core.spec.ChartSpec;
 import hxchart.core.spec.NormalizedChart;
 import hxchart.core.spec.SpecDiff;
 import hxchart.core.spec.SpecTools;
-import hxchart.core.spec.TraceSpec;
+import hxchart.core.spec.TrailSpec;
 import hxchart.core.trails.TrailTypes;
 import hxchart.core.styling.TrailStyle;
 import hxchart.core.data.DataLayer.TrailData;
@@ -20,7 +20,7 @@ class TestSpecDiff extends utest.Test {
 
 	public function testIdenticalSpecKeepsTrailsUntouched() {
 		var spec:ChartSpec<Float, Float> = {
-			traces: [{type: TrailTypes.scatter, data: {x: [1.0, 2.0], y: [1.0, 2.0]}, style: {colorPalette: [0xFF0000]}}]
+			trails: [{type: TrailTypes.scatter, data: {x: [1.0, 2.0], y: [1.0, 2.0]}, style: {colorPalette: [0xFF0000]}}]
 		};
 		var oldNorm = normalize(spec);
 		var newNorm = normalize(spec);
@@ -33,9 +33,9 @@ class TestSpecDiff extends utest.Test {
 
 	public function testStyleOnlyUpdate() {
 		var data:TrailData<Float, Float> = {x: [1.0, 2.0], y: [1.0, 2.0]};
-		var specA:ChartSpec<Float, Float> = {traces: [{type: TrailTypes.scatter, data: data, style: {colorPalette: [0xFF0000]}}]};
+		var specA:ChartSpec<Float, Float> = {trails: [{type: TrailTypes.scatter, data: data, style: {colorPalette: [0xFF0000]}}]};
 		// Fresh style object, but same palette values.
-		var specB:ChartSpec<Float, Float> = {traces: [{type: TrailTypes.scatter, data: data, style: {colorPalette: [0xFF0000]}}]};
+		var specB:ChartSpec<Float, Float> = {trails: [{type: TrailTypes.scatter, data: data, style: {colorPalette: [0xFF0000]}}]};
 		var result = SpecDiff.diff(normalize(specA), normalize(specB));
 		var flags = result.trailFlags[0];
 		Assert.isTrue(flags.style, "A replaced style object marks Style");
@@ -47,8 +47,8 @@ class TestSpecDiff extends utest.Test {
 
 	public function testDataOnlyUpdate() {
 		var style = ({colorPalette: [0xFF0000]}: TrailStyle);
-		var specA:ChartSpec<Float, Float> = {traces: [{type: TrailTypes.scatter, data: {x: [1.0], y: [1.0]}, style: style}]};
-		var specB:ChartSpec<Float, Float> = {traces: [{type: TrailTypes.scatter, data: {x: [2.0], y: [2.0]}, style: style}]};
+		var specA:ChartSpec<Float, Float> = {trails: [{type: TrailTypes.scatter, data: {x: [1.0], y: [1.0]}, style: style}]};
+		var specB:ChartSpec<Float, Float> = {trails: [{type: TrailTypes.scatter, data: {x: [2.0], y: [2.0]}, style: style}]};
 		var result = SpecDiff.diff(normalize(specA), normalize(specB));
 		var flags = result.trailFlags[0];
 		Assert.isTrue(flags.data, "A replaced data object marks Data");
@@ -56,28 +56,28 @@ class TestSpecDiff extends utest.Test {
 		Assert.isTrue(InvalidationTools.needsPosition(flags), "Data updates reposition");
 	}
 
-	public function testAddedTraceIsFlaggedForBuild() {
-		var traceSpec:TraceSpec<Float, Float> = {type: TrailTypes.scatter, data: ({x: [1.0], y: [1.0]}: TrailData<Float, Float>)};
-		var specA:ChartSpec<Float, Float> = {traces: [traceSpec]};
-		var specB:ChartSpec<Float, Float> = {traces: [traceSpec, {type: TrailTypes.line, data: {x: [2.0], y: [2.0]}}]};
+	public function testAddedTrailIsFlaggedForBuild() {
+		var trailSpec:TrailSpec<Float, Float> = {type: TrailTypes.scatter, data: ({x: [1.0], y: [1.0]}: TrailData<Float, Float>)};
+		var specA:ChartSpec<Float, Float> = {trails: [trailSpec]};
+		var specB:ChartSpec<Float, Float> = {trails: [trailSpec, {type: TrailTypes.line, data: {x: [2.0], y: [2.0]}}]};
 		var result = SpecDiff.diff(normalize(specA), normalize(specB));
 		Assert.notNull(result.trailFlags[0], "First trail kept");
 		Assert.isNull(result.trailFlags[1], "New trail flagged for build");
 		Assert.equals(0, result.removed.length);
 	}
 
-	public function testRemovedTrace() {
-		var traceSpec:TraceSpec<Float, Float> = {type: TrailTypes.scatter, data: ({x: [1.0], y: [1.0]}: TrailData<Float, Float>)};
-		var specA:ChartSpec<Float, Float> = {traces: [traceSpec, {type: TrailTypes.line, data: {x: [2.0], y: [2.0]}}]};
-		var specB:ChartSpec<Float, Float> = {traces: [traceSpec]};
+	public function testRemovedTrail() {
+		var trailSpec:TrailSpec<Float, Float> = {type: TrailTypes.scatter, data: ({x: [1.0], y: [1.0]}: TrailData<Float, Float>)};
+		var specA:ChartSpec<Float, Float> = {trails: [trailSpec, {type: TrailTypes.line, data: {x: [2.0], y: [2.0]}}]};
+		var specB:ChartSpec<Float, Float> = {trails: [trailSpec]};
 		var result = SpecDiff.diff(normalize(specA), normalize(specB));
 		Assert.equals(1, result.removed.length, "The dropped trail is listed for destruction");
 		Assert.equals(1, result.removed[0]);
 	}
 
 	public function testTypeChangeCountsAsRebuild() {
-		var specA:ChartSpec<Float, Float> = {traces: [{type: TrailTypes.scatter, data: {x: [1.0], y: [1.0]}}]};
-		var specB:ChartSpec<Float, Float> = {traces: [{type: TrailTypes.line, data: {x: [1.0], y: [1.0]}}]};
+		var specA:ChartSpec<Float, Float> = {trails: [{type: TrailTypes.scatter, data: {x: [1.0], y: [1.0]}}]};
+		var specB:ChartSpec<Float, Float> = {trails: [{type: TrailTypes.line, data: {x: [1.0], y: [1.0]}}]};
 		var result = SpecDiff.diff(normalize(specA), normalize(specB));
 		Assert.isNull(result.trailFlags[0], "Type change must rebuild the trail");
 		Assert.equals(1, result.removed.length);
@@ -86,10 +86,10 @@ class TestSpecDiff extends utest.Test {
 
 	public function testLegendFlagWhenGroupsChange() {
 		var specA:ChartSpec<Float, Float> = {
-			traces: [{type: TrailTypes.scatter, data: {x: [1.0, 2.0], y: [1.0, 2.0], groups: ["G1", "G1"]}}]
+			trails: [{type: TrailTypes.scatter, data: {x: [1.0, 2.0], y: [1.0, 2.0], groups: ["G1", "G1"]}}]
 		};
 		var specB:ChartSpec<Float, Float> = {
-			traces: [{type: TrailTypes.scatter, data: {x: [1.0, 2.0], y: [1.0, 2.0], groups: ["G1", "G2"]}}]
+			trails: [{type: TrailTypes.scatter, data: {x: [1.0, 2.0], y: [1.0, 2.0], groups: ["G1", "G2"]}}]
 		};
 		var result = SpecDiff.diff(normalize(specA), normalize(specB));
 		Assert.isTrue(result.legend, "A new group rebuilds the legend");
