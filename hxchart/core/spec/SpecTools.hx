@@ -2,10 +2,19 @@ package hxchart.core.spec;
 
 import haxe.Exception;
 import hxchart.core.axis.AxisInfo;
+import hxchart.core.axis.AxisTypes;
 import hxchart.core.styling.PositionOptions.PositionOption;
 import hxchart.core.styling.StyleValue;
+import hxchart.core.styling.ValueFormat;
+import hxchart.core.tickinfo.FixedTickInfo;
+import hxchart.core.tickinfo.NumericTickInfo;
 import hxchart.core.trails.Pie;
 import hxchart.core.trails.TrailInfo;
+import hxchart.core.trails.VoteBar;
+import hxchart.core.trails.VoteBar.VoteBarAggregate;
+import hxchart.core.utils.CompassOrientation;
+import hxchart.core.utils.TextFormatting;
+import hxchart.core.utils.Utils;
 import hxchart.core.optimization.OptimizationInfo;
 
 /**
@@ -50,17 +59,20 @@ class SpecTools {
 				id: id
 			};
 			trailInfo.validate();
-			fillAxisData(trailInfo);
 			applyStyleDefaults(trailInfo);
 
 			// A pie has no axes to anchor its categories: every slice is a
-			// category of its own, so grouping follows the effective groups.
+			// category of its own, so grouping follows the effective groups. A
+			// vote bar's groups are its aggregated category labels.
 			final groupNames = switch (trail.type) {
 				case pie:
 					Pie.effectiveGroups(trailInfo.data);
-				case _:
+				case voteBar:
+					prepareVoteBar(trailInfo);
+				case scatter | line | bar | geo:
 					trailInfo.data.getGroups();
-			}
+			};
+			fillAxisData(trailInfo);
 			for (group in groupNames) {
 				if (!groups.exists(group)) {
 					groups.set(group, groupNumber);
@@ -70,6 +82,8 @@ class SpecTools {
 			}
 			trails.push(trailInfo);
 		}
+
+		validateVoteBarPairs(trails);
 
 		// Chart-wide palette: user palettes first, then defaults from the
 		// provider, aligned with the group registry.
@@ -187,6 +201,86 @@ class SpecTools {
 				alpha: Global(1)
 			}
 		}
+	}
+
+	static function prepareVoteBar<Tx, Ty>(trailInfo:TrailInfo<Tx, Ty>):Array<String> {
+		final aggregate = VoteBar.aggregate(trailInfo.data);
+		final span = VoteBar.spanValue(aggregate, VoteBar.spanMode(trailInfo.style));
+		final style = trailInfo.style;
+		final labels = [for (category in aggregate.categories) category.label];
+		final barAxis = trailInfo.axisInfo[0];
+
+		barAxis.values = [0, span];
+		barAxis.tickInfo = barAxisTickInfo(span);
+		barAxis.tickFormat = formatOrCount(style.valueFormat);
+		barAxis.tickFormatTotal = span;
+		barAxis.gridlines = false;
+		trailInfo.axisInfo[1].values = labels;
+		trailInfo.axisInfo[1].gridlines = false;
+		if (VoteBar.showsValueAxis(style)) {
+			trailInfo.valueAxisInfo = buildVoteBarValueAxis(trailInfo, aggregate, span);
+		}
+		return labels;
+	}
+
+	static function barAxisTickInfo(span:Float):NumericTickInfo {
+		final tickInfo = new NumericTickInfo(["min" => [0.0], "max" => [span]]);
+		final labels = tickInfo.labels.filter(label -> Std.parseFloat(label) <= span);
+		if (Std.parseFloat(labels[labels.length - 1]) != span) {
+			labels.push(Utils.floatToStringPrecision(span, tickInfo.precision));
+		}
+		tickInfo.labels = labels;
+		tickInfo.tickNum = labels.length;
+		tickInfo.min = 0;
+		tickInfo.max = span;
+		tickInfo.zeroIndex = 0;
+		return tickInfo;
+	}
+
+	static function buildVoteBarValueAxis<Tx, Ty>(trailInfo:TrailInfo<Tx, Ty>, aggregate:VoteBarAggregate<Tx, Ty>, span:Float):AxisInfo {
+		final valueAxis = trailInfo.style.valueAxis;
+		final format = formatOrCount(valueAxis != null ? valueAxis.format : null);
+		final labels = [""];
+		for (category in aggregate.categories) {
+			labels.push(switch (format) {
+				case percent: TextFormatting.formatPercentLabel(category.sum, span);
+				case count: Std.string(category.sum);
+			});
+		}
+		return {
+			id: '${trailInfo.id}_value',
+			rotation: 90,
+			labelSide: CompassOrientation.E,
+			type: AxisTypes.categorical,
+			tickMargin: trailInfo.axisInfo[1].tickMargin,
+			tickInfo: new FixedTickInfo(labels),
+			gridlines: false,
+			tickFormat: format,
+			tickFormatTotal: span,
+			showLine: valueAxis != null && valueAxis.showLine == true,
+			showTicks: valueAxis != null && valueAxis.showTicks == true
+		};
+	}
+
+	static function formatOrCount(format:Null<ValueFormat>):ValueFormat {
+		return format != null ? format : ValueFormat.count;
+	}
+
+	static function validateVoteBarPairs<Tx, Ty>(trails:Array<TrailInfo<Tx, Ty>>):Void {
+		final trailCountByPair:Map<String, Int> = new Map();
+		for (trailInfo in trails) {
+			final pair = pairKeyOf(trailInfo);
+			trailCountByPair.set(pair, (trailCountByPair.get(pair) ?? 0) + 1);
+		}
+		for (trailInfo in trails) {
+			if (trailInfo.type == voteBar && trailCountByPair.get(pairKeyOf(trailInfo)) > 1) {
+				throw new Exception('A vote bar must be the only trail on its axes. Trail "${trailInfo.id}" shares its axes with another trail.');
+			}
+		}
+	}
+
+	static function pairKeyOf<Tx, Ty>(trailInfo:TrailInfo<Tx, Ty>):String {
+		return '${trailInfo.axisInfo[0].id}|${trailInfo.axisInfo[1].id}';
 	}
 
 	static function validateInteractions(interactions:Array<InteractionSpec>, axisOrder:Array<String>):Void {

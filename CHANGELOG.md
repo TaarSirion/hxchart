@@ -5,6 +5,7 @@
 ### Minor changes
 
 - Add second y-axis (named `ValueAxis`) on the right-hand side of a chart. 
+- Add the `voteBar` trail type: aggregate (value, category) pairs per category and label each horizontal bar on a right-edge value axis.
 
 ### Patch changes
 
