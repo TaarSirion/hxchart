@@ -9,6 +9,7 @@ import hxchart.tests.TestLegendInfo;
 import hxchart.tests.TestLegend;
 import hxchart.tests.TestAxisInfo;
 import hxchart.tests.TestAxis;
+import hxchart.tests.TestValueAxis;
 import hxchart.tests.TestScatter;
 import hxchart.tests.TestPie;
 import hxchart.tests.TestSpecTools;
@@ -35,6 +36,7 @@ class TestAll {
 		runner.addCase(new TestZoomTools());
 		runner.addCase(new TestAxisInfo());
 		runner.addCase(new TestAxis());
+		runner.addCase(new TestValueAxis());
 		runner.addCase(new TestLegend());
 		runner.addCase(new TestLegendInfo());
 		runner.addCase(new TestNumericTickInfo());

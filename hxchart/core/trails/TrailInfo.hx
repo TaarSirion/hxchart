@@ -19,6 +19,7 @@ import hxchart.core.data.DataLayer.TrailData;
  * @param type Type of trail that should be used.
  * @param style Optional. Style of the trail. Beware, this will reset if an additional trail is added to the plot, to keep styling consistent.
  * @param axisInfo Optional. Information about the axes. Technically it is possible to give every trail their own axes, resulting in multiple sub-plots (currently not implemented).
+ * @param valueAxisInfo Optional. The value axis drawn at the right edge of the plot area, one label per category. It is attached to the plot axis pair for drawing but is not part of the pair itself; the pair stays the zoom/pan unit.
  * @param optimizationInfo Optional. Drawing large amounts of data might need some kind of optimization, which can be set through this info. Be careful with the usage, as some options might result in a different looking plot/chart.
  */
 @:structInit class TrailInfo<Tx, Ty> {
@@ -27,6 +28,7 @@ import hxchart.core.data.DataLayer.TrailData;
 	@:optional public var id:String;
 	@:optional public var style:TrailStyle;
 	@:optional public var axisInfo:Null<Array<AxisInfo>>;
+	@:optional public var valueAxisInfo:Null<AxisInfo>;
 	@:optional public var optimizationInfo:OptimizationInfo;
 	@:optional public var events:EventInfo;
 

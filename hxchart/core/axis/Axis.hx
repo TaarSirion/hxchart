@@ -9,6 +9,9 @@ import hxchart.core.utils.CompassOrientation;
 import hxchart.core.tickinfo.StringTickInfo;
 import hxchart.core.tickinfo.NumericTickInfo;
 import hxchart.core.tickinfo.DateTickInfo;
+import hxchart.core.tickinfo.FixedTickInfo;
+import hxchart.core.styling.ValueFormat;
+import hxchart.core.utils.TextFormatting;
 import hxchart.core.coordinates.CoordinateSystem;
 
 class Axis {
@@ -22,35 +25,47 @@ class Axis {
 		for (i => info in axesInfo) {
 			var tickInfo = info.tickInfo;
 			var tickNum = tickInfo.tickNum;
-			if (Std.isOfType(tickInfo, StringTickInfo)) {
-				// Increase tickNum size so that positioning centers the ticks. Necessary because StringTickInfo has no zero Tick.
+			// StringTickInfo and FixedTickInfo have no zero Tick: increase the
+			// tick count so that positioning centers the labels. The same
+			// increment keeps a fixed label list on a StringTickInfo's rows.
+			if (Std.isOfType(tickInfo, StringTickInfo) || Std.isOfType(tickInfo, FixedTickInfo)) {
 				tickNum++;
 			}
 
 			if (!isUpdate) {
 				ticksPerInfo[i] = [];
-				// for (j in 0...tickInfo.tickNum) {
-				// 	axis.ticksPerInfo[i].push(new Ticks());
-				// }
-				// axis.sub_ticks = [];
 			}
 
 			var labelPosition:CompassOrientation = S;
-			var tickPos = (info.length - 2 * info.tickMargin) / (tickNum - 1);
+			if (info.labelSide != null) {
+				labelPosition = info.labelSide;
+			} else {
+				switch (info.rotation) {
+					case 0:
+						labelPosition = S;
+					case 90:
+						labelPosition = W;
+					case _:
+						labelPosition = S;
+				}
+			}
+
+			// The tick span runs from the near inset (`tickMargin`) to the far
+			// one; on a horizontal axis that far inset is its `endMargin`,
+			// which the value axis' labels grow.
+			final tickSpan = Math.max(0, info.length - info.tickMargin - info.farTickMargin());
+			var tickPos = tickNum > 1 ? tickSpan / (tickNum - 1) : 0;
 			// Numeric axes position ticks by VALUE fraction: the domain maps
 			// linearly onto the tick span, so zoom/pan anchors stay exactly
 			// under the cursor. Evenly spaced labels resolve to the same
 			// positions as the index-based layout.
 			final numeric = Std.isOfType(tickInfo, NumericTickInfo) ? cast(tickInfo, NumericTickInfo) : null;
 			final numericLinear = numeric != null && numeric.max != numeric.min;
-			switch (info.rotation) {
-				case 0:
-					labelPosition = S;
-				case 90:
-					labelPosition = W;
-				case _:
-					labelPosition = S;
-			}
+			// The percent format applies per label, not per tick-info type: a
+			// `FixedTickInfo` carries plain count strings a value axis formats
+			// the same way, while non-numeric labels keep their text.
+			final percentFormat = info.tickFormat == ValueFormat.percent && info.tickFormatTotal != null
+				&& info.tickFormatTotal != 0 && Math.isFinite(info.tickFormatTotal);
 
 			var subTicksPerTick = 0;
 			if (tickInfo.useSubTicks) {
@@ -67,7 +82,7 @@ class Axis {
 				var offset = info.tickMargin + j * tickPos;
 				if (numericLinear) {
 					final fraction = (Std.parseFloat(tickInfo.labels[j]) - numeric.min) / (numeric.max - numeric.min);
-					offset = info.tickMargin + fraction * (info.length - 2 * info.tickMargin);
+					offset = info.tickMargin + fraction * tickSpan;
 				}
 				var tickPoint = Trigonometry.positionEndpoint(info.start, info.rotation, offset);
 				tick.middlePos = tickPoint;
@@ -77,6 +92,9 @@ class Axis {
 				tick.labelPosition = labelPosition;
 
 				tick.text = tickInfo.labels[j];
+				if (percentFormat && TextFormatting.isPlainNumber(tick.text)) {
+					tick.text = TextFormatting.formatPercentLabel(Std.parseFloat(tick.text), info.tickFormatTotal);
+				}
 				if (Std.isOfType(tickInfo, DateTickInfo)) {
 					var dateInfo = cast(tickInfo, DateTickInfo);
 					tick.num = dateInfo.ticks[j].getTime();
@@ -165,8 +183,7 @@ class Axis {
 	 * value fraction (clamped to the plot edges when zero lies outside the
 	 * domain), other axes the zeroIndex slot.
 	 */
-	static function zeroFractionOf(info:AxisInfo, length:Float, isFirst:Bool):Float {
-		final tickSpan = length - 2 * info.tickMargin;
+	static function zeroFractionOf(info:AxisInfo, isFirst:Bool):Float {
 		if (isFirst && Std.isOfType(info.tickInfo, NumericTickInfo)) {
 			final numeric = cast(info.tickInfo, NumericTickInfo);
 			if (numeric.max != numeric.min) {
@@ -175,8 +192,8 @@ class Axis {
 				return fraction;
 			}
 		}
-		final tickPos = tickSpan / (info.tickInfo.tickNum - 1);
-		return info.tickInfo.zeroIndex * tickPos / tickSpan;
+		final slots = info.tickInfo.tickNum - 1;
+		return slots > 0 ? info.tickInfo.zeroIndex / slots : 0;
 	}
 
 	/**
@@ -185,7 +202,8 @@ class Axis {
 	 * outside the domain), for others the zeroIndex slot.
 	 */
 	static function zeroPositionOf(info:AxisInfo, length:Float, isFirst:Bool):Float {
-		return info.tickMargin + zeroFractionOf(info, length, isFirst) * (length - 2 * info.tickMargin);
+		final span = Math.max(0, length - info.tickMargin - info.farTickMargin());
+		return info.tickMargin + zeroFractionOf(info, isFirst) * span;
 	}
 
 	/**
@@ -194,7 +212,22 @@ class Axis {
 	 * value 0 inside the reserved rect instead of snapping to the plot edge.
 	 */
 	static function reAnchorZero(current:Float, start:Float, oldSpan:Float, newSpan:Float, perpInfo:AxisInfo):Float {
-		return start + (oldSpan - newSpan) + perpInfo.tickMargin + zeroFractionOf(perpInfo, oldSpan, true) * (newSpan - 2 * perpInfo.tickMargin);
+		final newTickSpan = Math.max(0, newSpan - perpInfo.tickMargin - perpInfo.farTickMargin());
+		return start + (oldSpan - newSpan) + perpInfo.tickMargin + zeroFractionOf(perpInfo, true) * newTickSpan;
+	}
+
+	/**
+	 * First plot axis with `rotation`, skipping right-edge value axes. Backends
+	 * use it to find the perpendicular plot axis for gridlines and gutters when
+	 * a chart also carries a value axis.
+	 */
+	public function plotAxisOf(rotation:Int):Null<AxisInfo> {
+		for (info in axesInfo) {
+			if (info.rotation == rotation && !info.isValueAxis()) {
+				return info;
+			}
+		}
+		return null;
 	}
 
 	public function positionStartPoint() {
@@ -221,12 +254,17 @@ class Axis {
 					info.length = width;
 					xaxesNum++;
 				case 90:
-					if (yaxesNum == 0) {
-						this.zeroPoint.y = zeroPositionOf(info, height, yaxesNum == 0);
-						firstYInfo = info;
+					// A value axis does not cross the origin: it is placed
+					// against the plot's right edge, so it must not anchor the
+					// zero point nor count as the first vertical plot axis.
+					if (!info.isValueAxis()) {
+						if (yaxesNum == 0) {
+							this.zeroPoint.y = zeroPositionOf(info, height, yaxesNum == 0);
+							firstYInfo = info;
+						}
+						yaxesNum++;
 					}
 					info.length = height;
-					yaxesNum++;
 				case _:
 			}
 		}
@@ -299,8 +337,14 @@ class Axis {
 				case _:
 			}
 		}
-		// Lastly set the start positions of the axes according to zeroPoint and newWidth or newHeight
+		// Lastly set the start positions of the axes according to zeroPoint and newWidth or newHeight.
+		// Plot axes run first: a value axis mirrors the vertical plot axis'
+		// start, length and tickMargin, so its ticks land on the same rows as
+		// the categories.
 		for (info in this.axesInfo) {
+			if (info.isValueAxis()) {
+				continue;
+			}
 			var rotation = info.rotation;
 			if (info.start == null) {
 				info.start = new Point(0, 0);
@@ -325,6 +369,31 @@ class Axis {
 					info.length = newHeight;
 					info.start.x = zeroPoint.x;
 				case _:
+			}
+		}
+
+		// Right-edge value axes: the line sits on the plot's right edge, its
+		// tick span mirrors the vertical plot axis exactly. The horizontal
+		// axis' far inset (its endMargin) is the band that carries the labels.
+		for (info in this.axesInfo) {
+			if (!info.isValueAxis()) {
+				continue;
+			}
+			if (info.start == null) {
+				info.start = new Point(0, 0);
+			}
+			if (firstXInfo != null) {
+				info.start.x = firstXInfo.start.x + firstXInfo.length - firstXInfo.farTickMargin();
+			} else {
+				info.start.x = coordSystem.end.x - info.farTickMargin();
+			}
+			if (firstYInfo != null) {
+				info.start.y = firstYInfo.start.y;
+				info.length = firstYInfo.length;
+				info.tickMargin = firstYInfo.tickMargin;
+			} else {
+				info.start.y = coordSystem.start.y;
+				info.length = newHeight;
 			}
 		}
 

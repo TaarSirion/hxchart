@@ -367,9 +367,9 @@ class Scatter<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 		final xInfo = axes.axesInfo[0];
 		final yInfo = axes.axesInfo[1];
 		final xLow = xInfo.start.x + xInfo.tickMargin;
-		final xHigh = xLow + (xInfo.length - 2 * xInfo.tickMargin);
+		final xHigh = xLow + xInfo.tickSpanLength();
 		final yLow = yInfo.start.y + yInfo.tickMargin;
-		final yHigh = yLow + (yInfo.length - 2 * yInfo.tickMargin);
+		final yHigh = yLow + yInfo.tickSpanLength();
 		return coord.x < xLow || coord.x > xHigh || coord.y < yLow || coord.y > yHigh;
 	}
 
