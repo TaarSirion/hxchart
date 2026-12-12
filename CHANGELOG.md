@@ -1,5 +1,11 @@
 # hxchart-core
 
+## 0.3.0
+
+### Minor changes
+
+- Add `hxchart.core.styling.ChartTheme`, the shared display theme moved out of `hxchart-haxeui` (where it was `hxchart.haxeui.colors.ChartTheme`). The class keeps its static `Int` fields and defaults; the package is `styling` rather than `colors` because core has no `colors/` folder and `styling/` already holds display-facing style types. Breaking import change: the old path is gone, so importers must use the core one.
+
 ## 0.2.0
 
 ### Minor changes
