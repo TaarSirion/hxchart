@@ -13,6 +13,7 @@ package hxchart.core.legend;
 	@:optional public var subTitle:LegendTitle;
 	@:optional public var data:Array<LegendNodeData>;
 	@:optional public var nodeStyle:LegendNodeStyling;
+	@:optional public var nodeFontSize:Null<Float>;
 	@:optional public var position:LegendPosition;
 	public var useLegend:Bool;
 
