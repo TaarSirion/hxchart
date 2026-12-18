@@ -7,6 +7,7 @@ import hxchart.core.styling.TrailStyle;
 import hxchart.core.axis.Axis;
 import haxe.Exception;
 import hxchart.core.utils.Point;
+import hxchart.core.utils.Trigonometry;
 import hxchart.core.coordinates.CoordinateSystem;
 import hxchart.core.data.DataLayer;
 import hxchart.core.axis.AxisLayer;
@@ -428,21 +429,26 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements H
 		}
 		dataRec.values.acc = base + numericValue;
 
-		// Clip the segment into the plot area: the zero line and stacked sums
-		// can lie outside a zoomed domain, and the bar must not extend past
-		// the axis region.
-		final posFirst = useY ? ticksPerInfo[0].middlePos.y : ticksPerInfo[0].middlePos.x;
-		final posLast = useY ? ticksPerInfo[ticksPerInfo.length - 1].middlePos.y : ticksPerInfo[ticksPerInfo.length - 1].middlePos.x;
-		final posLow = Math.min(posFirst, posLast);
-		final posHigh = Math.max(posFirst, posLast);
-		final posBase = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, base, useY), posLow, posHigh);
-		final posAcc = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, base + numericValue, useY), posLow, posHigh);
+		final span = valueSpanOf(useY);
+		final posBase = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, base, useY), span.low, span.high);
+		final posAcc = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, base + numericValue, useY), span.low, span.high);
 		if (useY) {
 			dataRec.height = Math.abs(posAcc - posBase);
 			return Math.max(posBase, posAcc);
 		}
 		dataRec.width = Math.abs(posAcc - posBase);
 		return Math.max(posBase, posAcc);
+	}
+
+	function valueSpanOf(useY:Bool):{low:Float, high:Float} {
+		final info = axes.axesInfo[useY ? 1 : 0];
+		final startOffset = info.tickMargin;
+		final endOffset = startOffset + info.tickSpanLength();
+		final first = Trigonometry.positionEndpoint(info.start, info.rotation, startOffset);
+		final last = Trigonometry.positionEndpoint(info.start, info.rotation, endOffset);
+		final firstPosition = useY ? first.y : first.x;
+		final lastPosition = useY ? last.y : last.x;
+		return {low: Math.min(firstPosition, lastPosition), high: Math.max(firstPosition, lastPosition)};
 	}
 
 	static function clampToPlot(value:Float, low:Float, high:Float):Float {
@@ -452,12 +458,9 @@ class Bar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implements H
 	function calcLayeredBar(dataRec:BarDataRec<Tx, Ty>, useY:Bool, ticksPerInfo:Array<Tick>) {
 		var numericValue:Float = useY ? yAccess.toNumber(dataRec.values.y) : xAccess.toNumber(dataRec.values.x);
 
-		final posFirst = useY ? ticksPerInfo[0].middlePos.y : ticksPerInfo[0].middlePos.x;
-		final posLast = useY ? ticksPerInfo[ticksPerInfo.length - 1].middlePos.y : ticksPerInfo[ticksPerInfo.length - 1].middlePos.x;
-		final posLow = Math.min(posFirst, posLast);
-		final posHigh = Math.max(posFirst, posLast);
-		final posZero = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, 0, useY), posLow, posHigh);
-		final posValue = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, useY), posLow, posHigh);
+		final span = valueSpanOf(useY);
+		final posZero = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, 0, useY), span.low, span.high);
+		final posValue = clampToPlot(TrailCalcs.calcBarCoordinates(ticksPerInfo, numericValue, useY), span.low, span.high);
 		if (useY) {
 			dataRec.height = Math.abs(posValue - posZero);
 			return Math.max(posZero, posValue);

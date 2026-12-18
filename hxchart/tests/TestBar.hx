@@ -11,6 +11,7 @@ import hxchart.core.styling.TrailStyle;
 import hxchart.core.data.DataLayer.TrailData;
 import hxchart.core.axis.AxisInfo;
 import hxchart.core.axis.AxisTypes;
+import hxchart.core.tickinfo.DomainEvent;
 import hxchart.core.tickinfo.NumericTickInfo;
 import hxchart.core.tickinfo.StringTickInfo;
 import haxe.Exception;
@@ -329,6 +330,12 @@ class TestBar extends utest.Test {
 		}
 		bar.axes.ticksPerInfo = [xTicks, yTicks];
 		bar.axes.axesInfo = bar.trailInfo.axisInfo;
+		bar.trailInfo.axisInfo[0].start = new Point(0, 0);
+		bar.trailInfo.axisInfo[0].length = xTickScreenLength;
+		bar.trailInfo.axisInfo[0].tickMargin = 0;
+		bar.trailInfo.axisInfo[1].start = new Point(0, 0);
+		bar.trailInfo.axisInfo[1].length = yTickScreenLength;
+		bar.trailInfo.axisInfo[1].tickMargin = 0;
 	}
 
 	public function testPositionDataHorizontalStacked() {
@@ -432,6 +439,37 @@ class TestBar extends utest.Test {
 		Assert.floatEquals(x_coord_catx2, rec_G1_CatX2.coord.x, 0.01, "G1_CatX2 coord.x");
 		Assert.floatEquals(x_coord_catx1, rec_G2_CatX1.coord.x, 0.01, "G2_CatX1 coord.x");
 		Assert.floatEquals(x_coord_catx2, rec_G2_CatX2.coord.x, 0.01, "G2_CatX2 coord.x");
+	}
+
+	public function testZoomedValueDomainClipsTheBarToThePlotBottom() {
+		final style:TrailStyle = {groups: ["G1" => 0], colorPalette: [0x00FF00]};
+		final xAxisInfo:AxisInfo = {type: categorical, rotation: 0, id: "xcat", tickInfo: new StringTickInfo(["CatX1"])};
+		final yAxisInfo:AxisInfo = {
+			type: linear,
+			rotation: 90,
+			id: "ylin",
+			tickInfo: NumericTickInfo.forDomain(20.0, 80.0, DomainEvent.ZoomDomain),
+			tickMargin: 5
+		};
+		final trailInfo:TrailInfo<String, Float> = {
+			data: {x: ["CatX1"], y: [30.0], groups: ["G1"]},
+			axisInfo: [xAxisInfo, yAxisInfo],
+			type: TrailTypes.bar,
+			style: style
+		};
+		final coordSystem = new CoordinateSystem();
+		final axes = new Axis([xAxisInfo, yAxisInfo], coordSystem);
+		axes.positionStartPoint();
+		axes.setTicks(false);
+		final bar = new Bar(trailInfo, axes, coordSystem);
+		bar.setData(trailInfo.data, style);
+		bar.positionData(style);
+
+		final record = bar.dataByGroup[0][0];
+		final plotBottom = yAxisInfo.start.y + yAxisInfo.tickMargin;
+		Assert.floatEquals(plotBottom, record.coord.y - record.height, 0.01, "The bar starts at the domain edge");
+		Assert.isTrue(record.coord.y - record.height < axes.ticksPerInfo[1][0].middlePos.y,
+			"The bar extends below the first generated tick");
 	}
 
 	/**

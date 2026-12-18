@@ -43,12 +43,14 @@ typedef VoteBarAggregate<Tx, Ty> = {
 
 /**
  * Drawing state of one category bar. `coord` is the bar's lower-right corner in
- * core space, `width` extends toward the zero line, `trackWidth` spans the full
- * bar axis and `height` is the bar's thickness.
+ * core space, `width` extends toward the zero line, `trackStart` is the track's
+ * left edge, `trackWidth` spans the full bar axis and `height` is the bar's
+ * thickness.
  */
 typedef VoteBarDataRec<Tx, Ty> = {
 	coord:Point,
 	width:Float,
+	trackStart:Float,
 	trackWidth:Float,
 	height:Float,
 	values:{x:Tx, y:Ty},
@@ -206,6 +208,7 @@ class VoteBar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 		return {
 			coord: new Point(0, 0),
 			width: 0,
+			trackStart: 0,
 			trackWidth: 0,
 			height: 0,
 			values: {x: xAccess.fromNumber(category.sum), y: category.y},
@@ -270,21 +273,29 @@ class VoteBar<Tx, Ty> implements AxisLayer implements DataLayer<Tx, Ty> implemen
 		final rowSpan = Math.abs(categoryTicks[categoryTicks.length - 1].middlePos.y - categoryTicks[0].middlePos.y);
 		final slot = categoryTicks.length > 1 ? rowSpan / (categoryTicks.length - 1) : 0;
 		final thickness = slot * SLOT_THICKNESS_SHARE;
-		final zeroX = xPositionOf(0);
-		final xInfo = axes.axesInfo[0];
-		final numeric = numericTickInfoOf(xInfo);
-		final trackWidth = numeric != null ? Math.abs(xPositionOf(numeric.max) - zeroX) : 0;
+		final numeric = numericTickInfoOf(axes.axesInfo[0]);
+		final trackStart = numeric != null ? xPositionOf(numeric.min) : 0;
+		final trackEnd = numeric != null ? xPositionOf(numeric.max) : trackStart;
+		final domainLow = Math.min(trackStart, trackEnd);
+		final domainHigh = Math.max(trackStart, trackEnd);
+		final trackWidth = domainHigh - domainLow;
+		final zeroX = clamp(xPositionOf(0), domainLow, domainHigh);
 		for (record in data) {
 			final row = TrailCalcs.getCategoricPosFromTick(record.label, categoryTicks);
 			if (row == null) {
 				continue;
 			}
-			final endX = xPositionOf(record.sum);
+			final endX = clamp(xPositionOf(record.sum), domainLow, domainHigh);
 			record.coord = new Point(Math.max(zeroX, endX), row.y - thickness / 2);
 			record.width = Math.abs(endX - zeroX);
+			record.trackStart = domainLow;
 			record.trackWidth = trackWidth;
 			record.height = thickness;
 		}
+	}
+
+	static function clamp(value:Float, low:Float, high:Float):Float {
+		return value < low ? low : (value > high ? high : value);
 	}
 
 	function xPositionOf(value:Float):Float {

@@ -80,6 +80,12 @@ class TestHitTester extends utest.Test {
 		bar.trailInfo.axisInfo[1].tickInfo.zeroIndex = 0;
 		bar.axes.ticksPerInfo = [xTicks, yTicks];
 		bar.axes.axesInfo = bar.trailInfo.axisInfo;
+		bar.trailInfo.axisInfo[0].start = new Point(0, 0);
+		bar.trailInfo.axisInfo[0].length = 200.0;
+		bar.trailInfo.axisInfo[0].tickMargin = 0;
+		bar.trailInfo.axisInfo[1].start = new Point(0, 0);
+		bar.trailInfo.axisInfo[1].length = 300.0;
+		bar.trailInfo.axisInfo[1].tickMargin = 0;
 		bar.setData(trailInfo.data, style);
 		bar.positionData(style);
 		return bar;

@@ -9,6 +9,10 @@
 ### Patch changes
 
 - Add `LegendInfo.nodeFontSize`, so a backend can size legend labels per chart.
+- Clip bar geometry to the value axis tick span instead of the first and last generated ticks,
+  so a zoomed domain no longer leaves an empty band at the plot edge. Add `trackStart` to vote-bar
+  records and clip their tracks and bars to the current value domain, so panning or zooming cannot
+  draw them past the track's start.
 
 ## 0.2.0
 

@@ -11,6 +11,7 @@ import hxchart.core.spec.SpecTools;
 import hxchart.core.styling.TrailStyle;
 import hxchart.core.styling.ValueFormat;
 import hxchart.core.styling.VoteBarSpan;
+import hxchart.core.tickinfo.DomainEvent;
 import hxchart.core.tickinfo.FixedTickInfo;
 import hxchart.core.tickinfo.NumericTickInfo;
 import hxchart.core.tickinfo.StringTickInfo;
@@ -228,6 +229,23 @@ class TestVoteBar extends utest.Test {
 		final span = bar.axes.axesInfo[0].tickSpanLength();
 		for (record in bar.data) {
 			Assert.floatEquals(span, record.trackWidth, null, "The track spans the full bar axis");
+		}
+	}
+
+	public function testDomainClippingKeepsTheTrackAndBarInsideThePlot() {
+		final bar = newVoteBar([2.0, 4.0, 4.0], CATEGORIES);
+		final xInfo = bar.axes.axesInfo[0];
+		xInfo.tickInfo = NumericTickInfo.forDomain(2.0, 8.0, DomainEvent.PanDomain, cast(xInfo.tickInfo, NumericTickInfo));
+		bar.axes.positionStartPoint();
+		bar.axes.setTicks(false);
+		bar.positionData(bar.trailInfo.style);
+
+		final plotStart = xInfo.start.x + xInfo.tickMargin;
+		final plotEnd = plotStart + xInfo.tickSpanLength();
+		for (record in bar.data) {
+			Assert.floatEquals(plotStart, record.trackStart, null, "The track starts at the domain edge");
+			Assert.floatEquals(plotEnd - plotStart, record.trackWidth, null, "The track spans the domain");
+			Assert.isTrue(record.coord.x - record.width >= plotStart - 0.01, "The bar stays inside the plot");
 		}
 	}
 
