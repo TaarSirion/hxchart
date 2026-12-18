@@ -9,8 +9,8 @@
         "cross"
     ],
     "description": "Backend-agnostic chart core: declarative specs, axis inference, layout, legends and trail geometry for the hxchart ecosystem.",
-    "version": "0.1.0",
-    "releasenote": "Initial release of the core package: ChartSpec with SpecTools normalization, axis/legend/coordinate calculations, and scatter, line, bar, pie, donut and geo trails.",
+    "version": "0.2.0",
+    "releasenote": "Add the voteBar trail type and a second right-hand y-axis, move ChartTheme into core, and fix bar and vote-bar clipping while zooming.",
     "contributors": [
         "TaarSirion"
     ]

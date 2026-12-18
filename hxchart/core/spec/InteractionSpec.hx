@@ -1,8 +1,11 @@
 package hxchart.core.spec;
 
 /**
- * Declarative interaction behaviors of a `ChartSpec`. Phase 1 stores and
- * validates them; later phases attach behavior.
+ * Declarative interaction behaviors of a `ChartSpec`.
+ *
+ * Tooltip, Zoom and LegendToggle are implemented by the HaxeUI and HTML
+ * backends. Brush is reserved for future selection support; current backends
+ * ignore it.
  */
 enum InteractionSpec {
 	/** Default when `interactions` is absent. */

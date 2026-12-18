@@ -120,7 +120,7 @@ class TrailCalcs {
 	 */
 	/**
 	 * Clips the segment (ax, ay) - (bx, by) against the rectangle
-	 * [xMin, xMax] x [yMin, yMax] (Liang-Barsky). Returns the clipped
+	 * `[xMin, xMax] x [yMin, yMax]` (Liang-Barsky). Returns the clipped
 	 * endpoints, or null when the segment lies entirely outside.
 	 */
 	public static function clipSegmentToRect(ax:Float, ay:Float, bx:Float, by:Float, xMin:Float, xMax:Float, yMin:Float,

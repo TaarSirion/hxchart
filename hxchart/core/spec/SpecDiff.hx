@@ -6,7 +6,7 @@ import hxchart.core.trails.TrailInfo;
 /**
  * Coarse, reference-based diff between two normalized specs. It decides which
  * invalidation layers an `update()` has to mark per trail — it does not do
- * path-level diffing (that is Phase 5):
+ * path-level diffing:
  *
  * - data and style are compared by reference: reusing the same `TrailData` /
  *   `TrailStyle` objects keeps a trail untouched, replacing them marks the

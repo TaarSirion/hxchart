@@ -11,7 +11,7 @@ import hxchart.core.styling.PositionOptions.PositionOption;
  * @param alpha Optional. Alpha value of the color.
  * @param borderStyle Optional. Set this to use a border
  * @param markers Optional. Line trails only: draw a point marker at every data vertex. Defaults to off.
- * @param fillAlpha Optional. Alpha of the area fill for `positionOption: filled` line trails. Defaults to 0.5.
+ * @param fillAlpha Optional. Alpha of the area fill for `positionOption: filled` line trails and for geo polygons. Defaults to 0.5.
  * @param innerRadius Optional. Pie trails only: inner radius of the donut hole as a fraction of the
  * outer radius. Absent or 0 draws a plain pie; values are clamped to `Pie.MAX_INNER_RADIUS` (0.95).
  * @param voteBarSpan Optional. Vote bars only: what the value axis spans. Defaults to `total`.

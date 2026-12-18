@@ -11,8 +11,9 @@ import hxchart.core.interaction.PickResult;
  * - `Hover` / `Leave`: pointer moved onto / away from a pickable element.
  * - `Click`: pointer clicked on a pickable element.
  * - `Select`: a selection (e.g. a brush) covering the listed elements.
- * - `Zoom`: an axis domain change (Phase 4).
- * - `LegendToggle`: a legend entry was toggled (Phase 4).
+ *   Current backends do not dispatch this event.
+ * - `Zoom`: an axis domain change, dispatched after a wheel zoom, pan or reset.
+ * - `LegendToggle`: a legend entry was toggled.
  */
 enum ChartEvent<Tx, Ty> {
 	Hover(pick:PickResult<Tx, Ty>);
