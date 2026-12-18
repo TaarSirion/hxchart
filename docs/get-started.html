@@ -2,19 +2,280 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="main.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Get started — hxchart</title>
+  <meta name="description" content="Install hxchart, define a ChartSpec and render your first chart with HaxeUI or the browser backend.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/prism.css">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 
 <body>
-    <ul class="menu">
-        <li id="logo-list"><a href="index.html"><img id="logo" src="haxelogo.png" alt=""></a></li>
-        <li><a href="index.html">Get Started</a></li>
-        <li><a href="">Try it out</a></li>
-    </ul>
+  <a class="skip-link" href="#main">Skip to content</a>
 
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="hxchart home">
+        <img src="assets/logo.svg" alt="" width="40" height="40">
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="get-started.html" aria-current="page">Get started</a>
+        <a href="https://taarsirion.github.io/hxchart-api/">Reference</a>
+        <a href="demos.html">Demos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-intro">
+      <div class="container">
+        <h1>Get started</h1>
+        <p>
+          Install the core and one backend, describe a chart with a <code>ChartSpec</code>, and let
+          the backend draw it. The same spec works for HaxeUI and HTML.
+        </p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container">
+        <section class="step">
+          <h2>1. Install</h2>
+          <p>The core is required by every backend. Install it with haxelib, together with the backend you want to use.</p>
+          <div class="code-block">
+            <div class="code-label"><span>terminal</span><span>haxelib</span></div>
+            <pre><code class="language-bash">haxelib install hxchart-core
+
+# HaxeUI backend
+haxelib install hxchart-haxeui
+haxelib install haxeui-core
+haxelib install haxeui-html5
+
+# HTML backend
+haxelib install hxchart-js</code></pre>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2>2. Describe the data</h2>
+          <p>
+            A trail has a type and matching x/y arrays. Axes, palette and defaults are inferred when
+            the spec is normalized.
+          </p>
+          <div class="code-block">
+            <div class="code-label"><span>spec</span><span>Haxe</span></div>
+            <pre><code class="language-haxe">final spec:ChartSpec&lt;Float, Float&gt; = {
+  trails: [{
+    type: scatter,
+    data: {
+      x: [1.0, 2.0, 3.0],
+      y: [2.0, 4.0, 3.0]
+    }
+  }]
+};</code></pre>
+          </div>
+        </section>
+
+        <section class="step">
+          <h2>3. Add interactions</h2>
+          <p>
+            Tooltip is the default. Add zoom or legend toggling to the spec; both backends translate
+            pointer input into the same core chart events.
+          </p>
+          <div class="code-block">
+            <div class="code-label"><span>interactions</span><span>Haxe</span></div>
+            <pre><code class="language-haxe">interactions: [
+  Tooltip,
+  Zoom(null) // all axes
+]</code></pre>
+          </div>
+        </section>
+
+        <div class="prose">
+          <h2>Render it</h2>
+          <p>
+            Add a <code>Chart</code> component to a HaxeUI app like any other component, or create
+            the browser chart directly in a DOM element. Give the chart a width and height, then pass
+            a new spec when the data changes.
+          </p>
+        </div>
+
+        <div class="example-grid">
+          <div class="example">
+            <h3>HaxeUI</h3>
+            <p>HaxeUI application entry point</p>
+            <div class="code-block">
+              <div class="code-label"><span>Main.hx</span><span>HaxeUI</span></div>
+              <pre><code class="language-haxe">import haxe.ui.HaxeUIApp;
+import hxchart.core.spec.InteractionSpec;
+import hxchart.core.trails.TrailTypes;
+import hxchart.haxeui.plot.Chart;
+
+class Main {
+  static function main() {
+    final app = new HaxeUIApp();
+    app.ready(function () {
+      final chart = new Chart({
+        trails: [{
+          type: scatter,
+          data: {x: [1.0, 2.0, 3.0], y: [2.0, 4.0, 3.0]}
+        }],
+        interactions: [Tooltip, Zoom(null)]
+      });
+      chart.percentWidth = 100;
+      chart.height = 320;
+      app.addComponent(chart);
+      app.start();
+    });
+  }
+}</code></pre>
+            </div>
+          </div>
+
+          <div class="example">
+            <h3>HTML</h3>
+            <p>Plain DOM, no HaxeUI runtime</p>
+            <div class="code-block">
+              <div class="code-label"><span>Main.hx</span><span>HTML</span></div>
+              <pre><code class="language-haxe">import hxchart.core.spec.InteractionSpec;
+import hxchart.core.trails.TrailTypes;
+import hxchart.js.plot.Chart;
+import js.Browser;
+
+class Main {
+  static function main() {
+    final target = Browser.document.getElementById("chart");
+    new Chart({
+      trails: [{
+        type: scatter,
+        data: {x: [1.0, 2.0, 3.0], y: [2.0, 4.0, 3.0]}
+      }],
+      interactions: [Tooltip, Zoom(null)]
+    }, target);
+  }
+}</code></pre>
+            </div>
+            <p>
+              The container needs a width and height in CSS; the chart observes it and repaints on
+              resize.
+            </p>
+          </div>
+        </div>
+
+        <div class="prose">
+          <h2>Build commands</h2>
+          <p>
+            Both backends compile to JavaScript. The HaxeUI build also needs a HaxeUI target;
+            <code>haxeui-html5</code> is shown here.
+          </p>
+        </div>
+
+        <div class="example-grid">
+          <div class="code-block">
+            <div class="code-label"><span>HaxeUI</span><span>html5.hxml</span></div>
+            <pre><code class="language-haxe">-cp src
+-main Main
+-lib haxeui-core
+-lib haxeui-html5
+-lib hxchart-core
+-lib hxchart-haxeui
+-js out/main.js</code></pre>
+          </div>
+          <div class="code-block">
+            <div class="code-label"><span>HTML</span><span>html.hxml</span></div>
+            <pre><code class="language-haxe">-cp src
+-main Main
+-lib hxchart-core
+-lib hxchart-js
+-js out/main.js</code></pre>
+          </div>
+        </div>
+
+        <div class="prose">
+          <h2>Choose a trail</h2>
+          <p>
+            Trail types share the same <code>TrailSpec</code> shape. The table shows the data each
+            type expects; full field descriptions live in the
+            <a href="https://taarsirion.github.io/hxchart-api/">generated reference</a>.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Data</th>
+                <th>Typical use</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>scatter</code></td>
+                <td><code>x</code> and <code>y</code> values; optional <code>groups</code></td>
+                <td>Points, clusters, dense data with optimization</td>
+              </tr>
+              <tr>
+                <td><code>line</code></td>
+                <td><code>x</code> and <code>y</code> values; optional <code>groups</code></td>
+                <td>Time series and comparisons; HaxeUI adds optional fill and markers</td>
+              </tr>
+              <tr>
+                <td><code>bar</code></td>
+                <td><code>x</code> categories and <code>y</code> values; optional <code>groups</code></td>
+                <td>Stacked bars by default; use <code>layered</code> for side-by-side bars</td>
+              </tr>
+              <tr>
+                <td><code>voteBar</code></td>
+                <td><code>x</code> values and <code>y</code> categories</td>
+                <td>Aggregated categories with percent or count labels</td>
+              </tr>
+              <tr>
+                <td><code>pie</code></td>
+                <td>Sizes and labels on the two axes, in either order</td>
+                <td>Pie or donut slices; one group per label</td>
+              </tr>
+              <tr>
+                <td><code>geo</code></td>
+                <td>Longitudes and latitudes, usually from <code>GeoJson.toTrailData</code></td>
+                <td>GeoJSON regions projected with Equal Earth</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note">
+          <strong>Next:</strong> open the <a href="demos.html">live demos</a> to see styling, legends
+          and interactions; use the <a href="https://taarsirion.github.io/hxchart-api/">API
+            reference</a> for the complete field list.
+        </div>
+
+        <p class="next-links">
+          <a href="demos.html">Live demos</a>
+          <a href="https://taarsirion.github.io/hxchart-api/">API reference</a>
+          <a href="https://github.com/TaarSirion/hxchart#readme">Full README</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>hxchart · MIT licensed</span>
+      <div class="footer-links">
+        <a href="https://github.com/TaarSirion/hxchart">Core repository</a>
+        <a href="https://github.com/TaarSirion/hxchart-haxeui">HaxeUI backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-js">HTML backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-api">Reference project</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+  <script src="assets/prism.js"></script>
 </body>
 
 </html>

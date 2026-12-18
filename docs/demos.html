@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demos — hxchart</title>
+  <meta name="description" content="Live hxchart demos for the HaxeUI and HTML backends, with examples for every trail type, styling, layout and interactions.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/prism.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/demo.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="hxchart home">
+        <img src="assets/logo.svg" alt="" width="40" height="40">
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="get-started.html">Get started</a>
+        <a href="https://taarsirion.github.io/hxchart-api/">Reference</a>
+        <a href="demos.html" aria-current="page">Demos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-intro">
+      <div class="container">
+        <h1>Demos</h1>
+        <p>
+          Both galleries use the same <code>ChartSpec</code>. The HaxeUI gallery runs as a HaxeUI
+          application inside this page; the HTML gallery draws into plain DOM elements.
+        </p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container">
+        <div class="demo-tabs" role="tablist" aria-label="Chart backends">
+          <button class="demo-tab" type="button" role="tab" id="tab-haxeui" aria-controls="panel-haxeui"
+            aria-selected="true" data-demo-tab="haxeui">HaxeUI</button>
+          <button class="demo-tab" type="button" role="tab" id="tab-html" aria-controls="panel-html"
+            aria-selected="false" tabindex="-1" data-demo-tab="html">HTML</button>
+        </div>
+
+        <noscript>
+          <p class="note">
+            The galleries need JavaScript. Open
+            <a href="demos/haxeui/index.html">the HaxeUI demo</a> or
+            <a href="demos/html/index.html">the HTML demo</a> directly.
+          </p>
+        </noscript>
+
+        <section class="demo-panel" id="panel-haxeui" role="tabpanel" aria-labelledby="tab-haxeui" data-demo-panel="haxeui">
+          <div class="demo-meta">
+            <p>HaxeUI components with the same <code>ChartSpec</code> API. Scroll or drag to zoom; double-click to reset.</p>
+            <a href="demos/haxeui/index.html" target="_blank" rel="noopener">Open standalone</a>
+          </div>
+          <div class="haxeui-window">
+            <div class="haxeui-frame">
+              <div class="haxeui-mount" data-haxeui-demo></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="demo-panel" id="panel-html" role="tabpanel" aria-labelledby="tab-html" data-demo-panel="html" hidden>
+          <div class="demo-meta">
+            <p>The <code>hxchart-js</code> backend draws directly into DOM elements, with SVG as the default renderer.</p>
+            <a href="demos/html/index.html" target="_blank" rel="noopener">Open standalone</a>
+          </div>
+          <div class="demo-shell" id="html-demo">
+    <header class="demo-head">
+      <h1>HTML chart demos</h1>
+      <p>
+        The <code>hxchart-js</code> backend draws directly into DOM elements. The default renderer is
+        SVG; Canvas and WebGL are also available. Hover for tooltips, scroll or drag to zoom, and
+        double-click to reset.
+      </p>
+    </header>
+
+    <section class="demo-section">
+      <h2>Scatter and axes</h2>
+      <p>Axes are inferred from the data. This spec adds titles, groups, a legend and zoom on both axes.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-scatter" class="demo-chart"></div>
+        <div id="chart-date" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">final spec:ChartSpec&lt;Float, Float&gt; = {
+  axes: [
+    {id: "x", title: {text: "Quarter"}},
+    {id: "y", title: {text: "Revenue"}}
+  ],
+  trails: [{
+    type: scatter,
+    data: {x: [...], y: [...], groups: ["A", "B"]}
+  }],
+  layout: {title: {text: "Revenue"}, legend: {useLegend: true, position: right}},
+  interactions: [Tooltip, Zoom(null)]
+};
+
+new Chart(spec, document.getElementById("chart-scatter"));</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Line</h2>
+      <p>Line trails connect the points of each group. The HTML backend draws the line stroke; fill and vertex markers are HaxeUI-only.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-line" class="demo-chart"></div>
+        <div id="chart-line-single" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">trails: [{
+  type: line,
+  data: {x: [...], y: [...], groups: ["New", "Expansion"]},
+  style: {size: Global(3.0), alpha: Global(0.9)}
+}],
+layout: {legend: {useLegend: true}},
+interactions: [Tooltip, Zoom(null)]</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Bars</h2>
+      <p>Stacked bars are the default. positionOption: layered(1.0) places the groups of each category side by side.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-bar-stacked" class="demo-chart"></div>
+        <div id="chart-bar-grouped" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">trails: [{
+  type: bar,
+  data: {x: [...], y: [...], groups: ["Alpha", "Beta"]},
+  style: {positionOption: layered(1.0)}
+}],
+layout: {legend: {useLegend: true}}</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Pie and donut</h2>
+      <p>Each label becomes one slice. innerRadius cuts a donut hole; the legend toggles slices.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-pie" class="demo-chart"></div>
+        <div id="chart-donut" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">trails: [{
+  type: pie,
+  data: {x: [45.0, 32.0, 23.0], y: ["Alpha", "Beta", "Gamma"]},
+  style: {innerRadius: 0.5}
+}],
+layout: {legend: {useLegend: true}},
+interactions: [Tooltip, LegendToggle]</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Vote bars</h2>
+      <p>Values are aggregated by category. The value axis can label counts or percentages of the total span.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-vote-percent" class="demo-chart"></div>
+        <div id="chart-vote-count" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">trails: [{
+  type: voteBar,
+  data: {x: [2.0, 4.0, 4.0], y: ["bad", "neutral", "good"]},
+  style: {valueFormat: ValueFormat.percent, valueAxis: {format: ValueFormat.percent}}
+}],
+layout: {legend: {useLegend: true}}</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Geo map</h2>
+      <p>GeoJSON polygons are converted to a geo trail and projected with Equal Earth.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-geo" class="demo-chart geo span-all"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">final data = GeoJson.toTrailData(haxe.Resource.getString("de.json"));
+final spec:ChartSpec&lt;Float, Float&gt; = {
+  trails: [{
+    type: geo,
+    data: data,
+    style: {fillAlpha: 0.55}
+  }],
+  interactions: [Tooltip]
+};</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Styling and groups</h2>
+      <p>StyleValue supports Global, PerPoint and PerGroup values for size, alpha and borders.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-styles" class="demo-chart span-all"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">style: {
+  size: PerPoint([3.0, 4.0, 5.0, 6.0, 7.0, 8.0, 9.0]),
+  alpha: PerGroup([0.4, 0.7, 1.0]),
+  borderStyle: {color: Global(0x1F2937), thickness: Global(1.0)}
+}</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Layout and legend</h2>
+      <p>A title and subtitle sit above the plot. LegendToggle makes legend entries hide or show their group.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-layout" class="demo-chart span-all"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">layout: {
+  title: {text: "Quarterly revenue"},
+  subTitle: {text: "by region · in thousands"},
+  legend: {useLegend: true, position: right, title: {text: "Region"}}
+},
+interactions: [Tooltip, LegendToggle]</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Interactions and custom hover</h2>
+      <p>Zoom can be limited to one axis. The onHover hook may return any DOM node as tooltip content.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-zoom-x" class="demo-chart"></div>
+        <div id="chart-custom-hover" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>spec</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">events: {
+  onHover: function (event) {
+    event.render = function () {
+      final node = document.createElement("div");
+      node.textContent = "Picked " + Std.string(event.values[0]);
+      return node;
+    };
+    return event;
+  }
+},
+interactions: [Tooltip]</code></pre>
+      </div>
+    </section>
+
+    <section class="demo-section">
+      <h2>Renderers</h2>
+      <p>The same spec can be drawn by the SVG, Canvas or WebGL renderer. SVG is the default.</p>
+      <div class="demo-chart-grid">
+        <div id="chart-svg" class="demo-chart"></div>
+        <div id="chart-canvas" class="demo-chart"></div>
+        <div id="chart-webgl" class="demo-chart"></div>
+      </div>
+      <div class="code-block">
+        <div class="code-label"><span>mount</span><span>Haxe</span></div>
+        <pre><code class="language-haxe">new Chart(spec, document.getElementById("chart-svg"));
+new Chart(spec, document.getElementById("chart-canvas"), RendererKind.canvas);
+new Chart(spec, document.getElementById("chart-webgl"), RendererKind.webgl);</code></pre>
+      </div>
+    </section>
+
+    <p class="demo-footnote">
+      The chart containers need a width and height in CSS. The charts observe their container and
+      repaint when it changes size.
+    </p>
+  </div>
+        </section>
+
+        <p class="demo-note">
+          Looking for the code behind a chart? Each gallery shows the spec for its examples. The
+          <a href="get-started.html">Get started guide</a> covers installation and the
+          <a href="https://taarsirion.github.io/hxchart-api/">API reference</a> lists every public field.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>hxchart · MIT licensed</span>
+      <div class="footer-links">
+        <a href="https://github.com/TaarSirion/hxchart">Core repository</a>
+        <a href="https://github.com/TaarSirion/hxchart-haxeui">HaxeUI backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-js">HTML backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-api">Reference project</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+  <script src="demos/main.js"></script>
+  <script src="assets/prism.js"></script>
+</body>
+
+</html>

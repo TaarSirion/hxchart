@@ -1,0 +1,6 @@
+-cp .
+-cp ../hxchart-js
+-cp workflow/pages
+-main html.Demo
+-resource workflow/pages/data/de.json@de.json
+-js docs/demos/html/main.js

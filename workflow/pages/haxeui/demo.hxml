@@ -1,0 +1,8 @@
+-cp .
+-cp ../hxchart-haxeui
+-cp workflow/pages
+-main haxeui.Demo
+-lib haxeui-core
+-lib haxeui-html5
+-resource workflow/pages/data/de.json@de.json
+-js docs/demos/haxeui/main.js

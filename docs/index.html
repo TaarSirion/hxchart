@@ -2,73 +2,134 @@
 <html lang="en">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Document</title>
-    <link rel="stylesheet" href="main.css">
-    <link rel="stylesheet" href="prism.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Charts for Haxe · hxchart</title>
+  <meta name="description" content="hxchart turns one chart spec into interactive charts for HaxeUI and the browser.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/prism.css">
+  <link rel="stylesheet" href="assets/site.css">
 </head>
 
 <body>
-    <ul class="menu">
-        <li id="logo-list"><a href="index.html"><img id="logo" src="haxelogo.png" alt=""></a></li>
-        <li><a href="index.html">Get Started</a></li>
-        <li><a href="reference.html">Reference</a></li>
-        <li><a href="tryout.html">Try it out</a></li>
-    </ul>
-    <!-- <script src="main-pages.js"></script> -->
-    <div class="content-body">
-        <p>This package allows you to create charts with Haxe.</p>
-        <h1>How to install</h1>
-        <p>Stable Version</p>
-        <pre class="code-normal">
-            <code>
-                haxelib install hxchart
-            </code>
-        </pre>
-        <p>Dev Version</p>
-        <pre class="code-normal">
-            <code>
-                haxelib install hxchart https://github.com/TaarSirion/hxchart
-            </code>
-        </pre>
-        <h1>How to create your first chart</h1>
-        <p>As hxchart uses haxeui as its base, you first have to make sure to select the backend you want to work with.
-            If you have never worked with haxeui see <a
-                href="https://haxeui.org/api/getting-started/welcome.html">here</a> on how to use it.</p>
-        <p>For convenience sake you should use html-5 as backend.</p>
-        <p> Creating a chart is a straightforward process. First we
-            create a trailinfo, an object containing all the information needed for the chart. Then we create the chart
-            with the trailinfo. And lastly we will add the chart to the app.</p>
-        <pre class="code-normal">
-            <code class="language-haxe">
-                var trailinfo = {
-                    data: {
-                        values: ["x" => [1, 2], "y" => [1, 2]]
-                    },
-                    type: scatter
-                }
-                var chart = new Chart(trailinfo);
-                app.ready(function() {
-                    app.addComponent(chart);
-                });
-            </code>
-        </pre>
-        <p>This is the most basic you are able to create a chart. There are a lot of different options to set, see <a
-                href="reference.html">reference</a> for more information</p>
-        <h1>Notes on Performance</h1>
-        <p>Please beware that the charts may differ in performance, depending on the chosen haxeui backend. As html-5 is
-            the backend I usually test on, I make you aware that drawing scatter plots with more than 10k points will
-            result in significant lag.
-            That is because this library will draw the chart in svg in html, which can not be handled in large
-            quantities in the browser. This means even having too many charts may result in problems, though I haven't
-            tested that yet.
-            There are already ways to increase performance for scatter charts, but here is also a small tip: <br>
-            Always think about the necessity of drawing so many points.
-            Usually it is not helpful from an analysis perspective, to have a cluster of 10k points sitting all on top
-            of each other.</p>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="hxchart home">
+        <img src="assets/logo.svg" alt="" width="40" height="40">
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a href="index.html" aria-current="page">Home</a>
+        <a href="get-started.html">Get started</a>
+        <a href="https://taarsirion.github.io/hxchart-api/">Reference</a>
+        <a href="demos.html">Demos</a>
+      </nav>
     </div>
-    <script src="prism.js"></script>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container">
+        <img class="hero-mark" src="assets/logo.svg" alt="" width="108" height="108">
+        <h1>Charts for Haxe.</h1>
+        <p class="lead">
+          hxchart turns one chart spec into interactive charts for HaxeUI and the browser.
+        </p>
+        <p class="hero-install"><code>haxelib install hxchart-core</code></p>
+        <p class="hero-links">
+          <a href="get-started.html">Get started</a> ·
+          <a href="demos.html">Demos</a> ·
+          <a href="https://taarsirion.github.io/hxchart-api/">API reference</a>
+        </p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split">
+        <div>
+          <h2>One spec, two backends.</h2>
+          <p>
+            Describe trails, axes, layout and interactions once. The HaxeUI backend renders
+            components; the browser backend draws SVG, Canvas or WebGL.
+          </p>
+          <p>
+            The same spec covers tooltips, zoom, legend toggling and live updates. Start with a
+            trail, then add what the chart needs.
+          </p>
+          <p>
+            <a href="get-started.html">Read the setup guide</a> or
+            <a href="https://taarsirion.github.io/hxchart-api/">browse the API reference</a>.
+          </p>
+        </div>
+        <div class="code-block">
+          <div class="code-label"><span>ChartSpec.hx</span><span>Haxe</span></div>
+          <pre><code class="language-haxe">final spec:ChartSpec&lt;Float, Float&gt; = {
+  trails: [{
+    type: line,
+    data: {x: [1.0, 2.0, 3.0, 4.0], y: [3.0, 5.0, 4.0, 7.0]},
+    style: {colorPalette: [0xf25c19, 0xfbc707]}
+  }],
+  layout: {title: {text: "Monthly revenue"}}
+};</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-heading">
+          <h2>Packages</h2>
+          <p>The core owns the chart model. Each backend only draws it.</p>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Package</th>
+                <th>Purpose</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>hxchart-core</code></td>
+                <td>Chart specs, normalization, geometry, styling and interactions.</td>
+              </tr>
+              <tr>
+                <td><code>hxchart-haxeui</code></td>
+                <td>A HaxeUI <code>Chart</code> component for desktop and html5 apps.</td>
+              </tr>
+              <tr>
+                <td><code>hxchart-js</code></td>
+                <td>A plain DOM <code>Chart</code> with SVG, Canvas and WebGL renderers.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="next-links">
+          <a href="get-started.html">Install a backend</a>
+          <a href="demos.html">Browse the demos</a>
+          <a href="https://taarsirion.github.io/hxchart-api/">Look up the API</a>
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>hxchart · MIT licensed</span>
+      <div class="footer-links">
+        <a href="https://github.com/TaarSirion/hxchart">Core repository</a>
+        <a href="https://github.com/TaarSirion/hxchart-haxeui">HaxeUI backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-js">HTML backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-api">Reference project</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+  <script src="assets/prism.js"></script>
 </body>
 
 </html>

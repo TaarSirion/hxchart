@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demos — hxchart</title>
+  <meta name="description" content="Live hxchart demos for the HaxeUI and HTML backends, with examples for every trail type, styling, layout and interactions.">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/prism.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="stylesheet" href="assets/demo.css">
+</head>
+
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html" aria-label="hxchart home">
+        <img src="assets/logo.svg" alt="" width="40" height="40">
+      </a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">Menu</button>
+      <nav class="site-nav" id="site-nav" aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="get-started.html">Get started</a>
+        <a href="https://taarsirion.github.io/hxchart-api/">Reference</a>
+        <a href="demos.html" aria-current="page">Demos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-intro">
+      <div class="container">
+        <h1>Demos</h1>
+        <p>
+          Both galleries use the same <code>ChartSpec</code>. The HaxeUI gallery runs as a HaxeUI
+          application inside this page; the HTML gallery draws into plain DOM elements.
+        </p>
+      </div>
+    </section>
+
+    <section class="page-body">
+      <div class="container">
+        <div class="demo-tabs" role="tablist" aria-label="Chart backends">
+          <button class="demo-tab" type="button" role="tab" id="tab-haxeui" aria-controls="panel-haxeui"
+            aria-selected="true" data-demo-tab="haxeui">HaxeUI</button>
+          <button class="demo-tab" type="button" role="tab" id="tab-html" aria-controls="panel-html"
+            aria-selected="false" tabindex="-1" data-demo-tab="html">HTML</button>
+        </div>
+
+        <noscript>
+          <p class="note">
+            The galleries need JavaScript. Open
+            <a href="demos/haxeui/index.html">the HaxeUI demo</a> or
+            <a href="demos/html/index.html">the HTML demo</a> directly.
+          </p>
+        </noscript>
+
+        <section class="demo-panel" id="panel-haxeui" role="tabpanel" aria-labelledby="tab-haxeui" data-demo-panel="haxeui">
+          <div class="demo-meta">
+            <p>HaxeUI components with the same <code>ChartSpec</code> API. Scroll or drag to zoom; double-click to reset.</p>
+            <a href="demos/haxeui/index.html" target="_blank" rel="noopener">Open standalone</a>
+          </div>
+          <div class="haxeui-window">
+            <div class="haxeui-frame">
+              <div class="haxeui-mount" data-haxeui-demo></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="demo-panel" id="panel-html" role="tabpanel" aria-labelledby="tab-html" data-demo-panel="html" hidden>
+          <div class="demo-meta">
+            <p>The <code>hxchart-js</code> backend draws directly into DOM elements, with SVG as the default renderer.</p>
+            <a href="demos/html/index.html" target="_blank" rel="noopener">Open standalone</a>
+          </div>
+          <!-- HTML_DEMO_SHELL -->
+        </section>
+
+        <p class="demo-note">
+          Looking for the code behind a chart? Each gallery shows the spec for its examples. The
+          <a href="get-started.html">Get started guide</a> covers installation and the
+          <a href="https://taarsirion.github.io/hxchart-api/">API reference</a> lists every public field.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>hxchart · MIT licensed</span>
+      <div class="footer-links">
+        <a href="https://github.com/TaarSirion/hxchart">Core repository</a>
+        <a href="https://github.com/TaarSirion/hxchart-haxeui">HaxeUI backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-js">HTML backend</a>
+        <a href="https://github.com/TaarSirion/hxchart-api">Reference project</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+  <script src="demos/main.js"></script>
+  <script src="assets/prism.js"></script>
+</body>
+
+</html>
