@@ -84,34 +84,34 @@ class TestTrailCalcs extends Test {
 
 	public function testCalcBarCoordinates_useY_basic() {
 		var ticks:Array<Tick> = [createTick("0", 0, 10), createTick("50", 0, 60), createTick("100", 0, 110)];
-		var result = TrailCalcs.calcBarCoordinates(ticks, 25, 0, true);
+		var result = TrailCalcs.calcBarCoordinates(ticks, 25, true);
 		Assert.floatEquals(35, result, 0.001); // Added tolerance for float comparison
 	}
 
 	public function testCalcBarCoordinates_useX_basic() {
 		var ticks:Array<Tick> = [createTick("0", 10, 0), createTick("50", 60, 0), createTick("100", 110, 0)];
-		var result = TrailCalcs.calcBarCoordinates(ticks, 25, 0, false);
+		var result = TrailCalcs.calcBarCoordinates(ticks, 25, false);
 		Assert.floatEquals(35, result, 0.001);
 	}
 
 	public function testCalcBarCoordinates_valueMatchesTick() {
 		var ticks:Array<Tick> = [createTick("0", 0, 10), createTick("50", 0, 60), createTick("100", 0, 110)];
-		var result = TrailCalcs.calcBarCoordinates(ticks, 50, 0, true);
+		var result = TrailCalcs.calcBarCoordinates(ticks, 50, true);
 		Assert.floatEquals(60, result, 0.001);
 	}
 
-	public function testCalcBarCoordinates_valueBelowZero() {
+	public function testCalcBarCoordinates_negativeValue() {
 		var ticks:Array<Tick> = [createTick("-50", 0, -40), createTick("0", 0, 10), createTick("50", 0, 60)];
-		// Expected: transformValueBetweenTicks(10, 10, -25, 0, 0) which should be NaN
-		var result = TrailCalcs.calcBarCoordinates(ticks, -25, 1, true);
-		Assert.isTrue(Math.isNaN(result));
+		// -25 brackets between the -50 and 0 ticks: halfway between their positions.
+		var result = TrailCalcs.calcBarCoordinates(ticks, -25, true);
+		Assert.floatEquals(-15, result, 0.001);
 	}
 
-	public function testCalcBarCoordinates_differentZeroIndex() {
+	public function testCalcBarCoordinates_noZeroTick() {
 		var ticks:Array<Tick> = [createTick("50", 0, 60), createTick("100", 0, 110), createTick("150", 0, 160)];
-		// Expected: transformValueBetweenTicks(60, 110, 75, 0, 100) = 97.5
-		var result = TrailCalcs.calcBarCoordinates(ticks, 75, 0, true);
-		Assert.floatEquals(97.5, result, 0.001);
+		// 75 brackets between the 50 and 100 ticks: 60 + 0.5 * 50 = 85.
+		var result = TrailCalcs.calcBarCoordinates(ticks, 75, true);
+		Assert.floatEquals(85, result, 0.001);
 	}
 
 	// --- Tests for calcScatterCoordinates ---
@@ -136,8 +136,10 @@ class TestTrailCalcs extends Test {
 
 	public function testCalcScatterCoordinates_valueBelowSmallestTick() {
 		var ticks:Array<Tick> = [createTick("10", 0, 20), createTick("20", 0, 40)];
+		// Outside the axis range: the linear map extrapolates (the caller
+		// clips against the plot area).
 		var result = TrailCalcs.calcScatterCoordinates(ticks, 5, true);
-		Assert.floatEquals(20, result, 0.001); // Expected: snaps to the first tick's position
+		Assert.floatEquals(10, result, 0.001);
 	}
 
 	public function testCalcScatterCoordinates_valueBetweenTicks() {
@@ -146,11 +148,12 @@ class TestTrailCalcs extends Test {
 		Assert.floatEquals(70, result, 0.001);
 	}
 
-	public function testCalcScatterCoordinates_valueAboveAllTicks_ErrorCase() {
+	public function testCalcScatterCoordinates_valueAboveAllTicks_OutsideRange() {
 		var ticks:Array<Tick> = [createTick("0", 0, 10), createTick("50", 0, 60)];
-		Assert.raises(function() {
-			TrailCalcs.calcScatterCoordinates(ticks, 75, true);
-		});
+		// Outside the axis range: the linear map extrapolates (the caller
+		// clips against the plot area) instead of the old out-of-bounds crash.
+		var result = TrailCalcs.calcScatterCoordinates(ticks, 75, true);
+		Assert.floatEquals(85, result, 0.001);
 	}
 
 	public function testCalcScatterCoordinates_maxEqualsMin_valueIsAtTickNotTheFirst() {

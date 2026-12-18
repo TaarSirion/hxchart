@@ -1,6 +1,7 @@
 package hxchart.tests;
 
 import hxchart.core.tickinfo.NumericTickInfo;
+import hxchart.core.tickinfo.DomainEvent;
 import utest.Assert;
 
 class TestNumericTickInfo extends utest.Test {
@@ -536,5 +537,65 @@ class TestNumericTickInfo extends utest.Test {
 		// subLabels: "-1.50" -> ".50", "-0.50" -> ".50"
 		Assert.same(["-2", "-1", "0"], tickInfo.labels);
 		Assert.same([".5", ".5"], tickInfo.subLabels);
+	}
+
+	// --- Tests for the forDomain factory (zoom/pan tick generation) ---
+
+	public function testForDomain_InteriorGridTicks() {
+		// A domain that starts above zero must NOT be reset to zero: only the
+		// nice grid points strictly inside the domain become ticks (edge ticks
+		// would change their spacing on every pan frame); the domain itself is
+		// preserved for the coordinate math.
+		final tickInfo = NumericTickInfo.forDomain(1.2, 1.6, DomainEvent.ZoomDomain);
+		Assert.equals(3, tickInfo.tickNum, "Interior grid ticks only");
+		Assert.equals(1.2, tickInfo.min, "Domain min is preserved");
+		Assert.equals(1.6, tickInfo.max, "Domain max is preserved");
+		Assert.equals("1.3", tickInfo.labels[0], "First tick is the first grid point inside");
+		Assert.equals("1.5", tickInfo.labels[tickInfo.tickNum - 1], "Last tick is the last grid point inside");
+	}
+
+	public function testForDomain_ZeroInsideDomain() {
+		final tickInfo = NumericTickInfo.forDomain(-2.0, 3.0, DomainEvent.ZoomDomain);
+		// Step 1 grid: ticks [-1, 0, 1, 2] with zero at index 1.
+		Assert.equals(4, tickInfo.tickNum, "Interior grid ticks only");
+		Assert.equals(1, tickInfo.zeroIndex, "Zero tick index when 0 is inside the domain");
+		Assert.equals("0", tickInfo.labels[tickInfo.zeroIndex]);
+	}
+
+	public function testForDomain_ZeroOutsideDomain() {
+		// Zoomed into positive values: no phantom zero tick inserted, and no
+		// valid-tick zero index (a -1 index must not hide any real tick).
+		final tickInfo = NumericTickInfo.forDomain(1.2, 1.6, DomainEvent.ZoomDomain);
+		for (label in tickInfo.labels) {
+			Assert.isFalse(label == "0", "No phantom zero tick for zero-excluding domains");
+		}
+		Assert.equals(-1, tickInfo.zeroIndex, "No zero tick: index stays unset");
+	}
+
+	public function testForDomain_PanKeepsStep() {
+		// A pan regenerates the tick VALUES at the sticky step of the tick info
+		// being panned; only a zoom recomputes the step.
+		final zoomed = NumericTickInfo.forDomain(2, 6, DomainEvent.ZoomDomain);
+		Assert.equals(1, zoomed.step, "Zoom recomputes the step from the span");
+		final panned = NumericTickInfo.forDomain(2.3, 6.3, DomainEvent.PanDomain, zoomed);
+		Assert.equals(1, panned.step, "Pan keeps the sticky step");
+		Assert.equals("3", panned.labels[0], "Tick values regenerate at the new min/max");
+	}
+
+	public function testForDomain_PanDerivesStepFromLabels() {
+		// Panning an original (min/max-constructor) tick info: its step field
+		// is unset, so it is derived from the evenly spaced labels - never
+		// from the span.
+		final original = new NumericTickInfo(["min" => [0.0], "max" => [10.0]]);
+		final panned = NumericTickInfo.forDomain(0.5, 9.5, DomainEvent.PanDomain, original);
+		Assert.equals(1, panned.step, "Step derived from the original label spacing");
+	}
+
+	public function testForDomain_NegativeDomain() {
+		final tickInfo = NumericTickInfo.forDomain(-4.8, -4.2, DomainEvent.ZoomDomain);
+		Assert.floatEquals(0.6, tickInfo.max - tickInfo.min, 0.001, "Domain preserved");
+		for (label in tickInfo.labels) {
+			Assert.isTrue(Std.parseFloat(label) < 0, "All ticks negative in a negative domain");
+		}
 	}
 }

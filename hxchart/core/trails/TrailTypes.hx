@@ -4,5 +4,7 @@ enum TrailTypes {
 	scatter;
 	line;
 	bar;
+	voteBar;
 	pie;
+	geo;
 }

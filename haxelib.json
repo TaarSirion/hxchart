@@ -5,11 +5,12 @@
     "tags": [
         "hxchart",
         "chart",
-        "haxeui"
+        "core",
+        "cross"
     ],
-    "description": "A library based on haxeui for creating Charts.",
-    "version": "0.0.2",
-    "releasenote": "Initial release",
+    "description": "Backend-agnostic chart core: declarative specs, axis inference, layout, legends and trail geometry for the hxchart ecosystem.",
+    "version": "0.1.0",
+    "releasenote": "Initial release of the core package: ChartSpec with SpecTools normalization, axis/legend/coordinate calculations, and scatter, line, bar, pie, donut and geo trails.",
     "contributors": [
         "TaarSirion"
     ]

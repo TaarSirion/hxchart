@@ -81,16 +81,18 @@ class TestAxis extends Test {
 
 		// X-axis (axisInfoX): zeroIndex=0. zp.x = (0*200/10)+0+10 = 10
 		// Y-axis (axisInfoY): zeroIndex=0. zp.y = (0*150/10)+0+5 = 5
-		// Title for X-axis: zeroPoint.y (5) <= cs.bottom (0) + 12 + margin. So newHeight = 150-12=138. zeroPoint.y becomes 22.
+		// Title for X-axis: zeroPoint.y (5) <= cs.bottom (0) + 12 + margin. So newHeight = 150-12=138. The line
+		// is re-anchored with the zero fraction preserved, using the Y axis' own inset: 12 + 5 + 0 = 17
+		// (previously 22 mixed the X axis' tickMargin into the Y offset, misaligning the line from the zero tick).
 		Assert.equals(10, axis.zeroPoint.x);
-		Assert.equals(22, axis.zeroPoint.y);
+		Assert.equals(17, axis.zeroPoint.y);
 
 		// axisInfoX: zeroPoint.y was changed by title, so start.x = zp.x - margin = 10 - 10 = 0 (ERROR in original prompt, should be zp.x - margin)
 		// The prompt implies start.x should be cs.left if length!=newWidth, but here length *is* newWidth (implicitly, as it's not changed if title is on other axis)
 		// Original logic: if (info.length != newWidth) { info.start.x = zeroPoint.x - info.tickMargin; } else { info.start.x = coordSystem.left; }
 		// Here, newWidth = cs.width (200). info.length for X is cs.width (200). So start.x = cs.left = 0.
 		Assert.equals(0, axisInfoX.start.x); // cs.left
-		Assert.equals(22, axisInfoX.start.y); // zeroPoint.y
+		Assert.equals(17, axisInfoX.start.y); // zeroPoint.y (glued to the zero tick's inset)
 		Assert.equals(200, axisInfoX.length); // cs.width (newWidth not affected by X title)
 
 		// axisInfoY: zeroPoint.y was changed by X-axis title, so start.y = zp.y = 12
@@ -128,21 +130,107 @@ class TestAxis extends Test {
 		var axis = new Axis(axes, cs);
 		axis.positionStartPoint();
 
-		// X-axis (axisInfoX): zeroIndex=0. zp.x = (0*200/10)+0+10 = 10
-		// Y-axis (axisInfoY_highZero): zeroIndex=5. zp.y = (5*150/10)+0+5 = 75+5 = 80
-		// Title for X-axis: zeroPoint.y (80) > cs.bottom (0) + 12. So newHeight not changed by title. zeroPoint.y remains 80.
+		// X-axis (axisInfoX): zeroIndex=0. zp.x = (0*(200-20)/10)+0+10 = 10
+		// Y-axis (axisInfoY_highZero): zeroIndex=5. tick spacing excludes the
+		// margins: (150 - 2*5)/10 = 14. zp.y = (5*14)+0+5 = 75 -- exactly on
+		// the zero tick, so the axis line passes through it.
+		// Title for X-axis: zeroPoint.y (75) > cs.bottom (0) + 12. So newHeight not changed by title. zeroPoint.y remains 75.
 		Assert.equals(10, axis.zeroPoint.x);
-		Assert.equals(80, axis.zeroPoint.y);
+		Assert.equals(75, axis.zeroPoint.y);
 
 		// axisInfoX: newHeight not changed. start.x = cs.left = 0. length = cs.width = 200
 		Assert.equals(0, axisInfoX.start.x);
-		Assert.equals(80, axisInfoX.start.y);
+		Assert.equals(75, axisInfoX.start.y);
 		Assert.equals(200, axisInfoX.length);
 
 		// axisInfoY_highZero: newHeight not changed. start.y = cs.bottom = 0. length = cs.height = 150
 		Assert.equals(10, axisInfoY_highZero.start.x);
 		Assert.equals(0, axisInfoY_highZero.start.y);
 		Assert.equals(150, axisInfoY_highZero.length);
+	}
+
+	/**
+	 * Regression: the title/subtitle reservation must be sticky per axis
+	 * info. Re-evaluating its threshold on every zoom/pan rebuild made the
+	 * plot rect — and every tick with it — jump whenever the origin-crossing
+	 * axis line moved across the titleSpace/subTitleSpace threshold while
+	 * dragging (visible on charts with axis titles + a subtitle, like the
+	 * first demo scatter).
+	 */
+	function testCorePosition_TitleReservationStickyAcrossZoomPan() {
+		var cs = new CoordinateSystem();
+		cs.start = new Point(0, 0);
+		cs.end = new Point(220, 100);
+
+		var axisInfoX:AxisInfo = {
+			id: "x-axis",
+			rotation: 0,
+			tickMargin: 10,
+			tickInfo: createNumericTickInfo(0, 10),
+			type: AxisTypes.linear,
+			title: {text: "X-Axis Title"}
+		};
+		var axisInfoY:AxisInfo = {
+			id: "y-axis",
+			rotation: 90,
+			tickMargin: 5,
+			tickInfo: createNumericTickInfo(0, 50),
+			type: AxisTypes.linear,
+			title: {text: "Y-Axis Title"},
+			subTitle: {text: "Y Subtitle"}
+		};
+		var axes:Array<AxisInfo> = [axisInfoX, axisInfoY];
+		var axis = new Axis(axes, cs);
+		axis.positionStartPoint();
+		// The reference layout at the default view.
+		final startRect = {
+			xStart: axisInfoX.start.x,
+			xLength: axisInfoX.length,
+			yStart: axisInfoY.start.y,
+			yLength: axisInfoY.length,
+			zeroX: axis.zeroPoint.x,
+			zeroY: axis.zeroPoint.y
+		};
+
+		// A zoom/pan storm on both axes (the interaction layer's rebuild flow).
+		var originalX = axisInfoX.tickInfo;
+		var originalY = axisInfoY.tickInfo;
+		var seed = 7;
+		for (step in 0...40) {
+			seed = (seed * 1103515245 + 12345) & 0x7FFFFFFF;
+			if (seed % 3 == 0) {
+				// Pan: shift both domains by a small offset.
+				final xNumeric:NumericTickInfo = cast axisInfoX.tickInfo;
+				final yNumeric:NumericTickInfo = cast axisInfoY.tickInfo;
+				axisInfoX.tickInfo = hxchart.core.tickinfo.NumericTickInfo.forDomain(xNumeric.min + 0.2, xNumeric.max + 0.2,
+					hxchart.core.tickinfo.DomainEvent.PanDomain, xNumeric);
+				axisInfoY.tickInfo = hxchart.core.tickinfo.NumericTickInfo.forDomain(yNumeric.min - 0.2, yNumeric.max - 0.2,
+					hxchart.core.tickinfo.DomainEvent.PanDomain, yNumeric);
+			} else {
+				// Zoom around a moving anchor.
+				final xNumeric:NumericTickInfo = cast axisInfoX.tickInfo;
+				final yNumeric:NumericTickInfo = cast axisInfoY.tickInfo;
+				axisInfoX.tickInfo = hxchart.core.tickinfo.NumericTickInfo.forDomain((xNumeric.min + xNumeric.max) / 2 - 1,
+					(xNumeric.min + xNumeric.max) / 2 + 2, hxchart.core.tickinfo.DomainEvent.ZoomDomain, xNumeric);
+				axisInfoY.tickInfo = hxchart.core.tickinfo.NumericTickInfo.forDomain((yNumeric.min + yNumeric.max) / 2 - 1,
+					(yNumeric.min + yNumeric.max) / 2 + 1, hxchart.core.tickinfo.DomainEvent.ZoomDomain, yNumeric);
+			}
+			axis.positionStartPoint();
+			// The reserved plot rect must not move across zoom/pan rebuilds.
+			Assert.equals(startRect.xStart, axisInfoX.start.x, "X axis start must stay constant across zoom/pan");
+			Assert.equals(startRect.yStart, axisInfoY.start.y, "Y axis start must stay constant across zoom/pan");
+			Assert.equals(startRect.xLength, axisInfoX.length, "X axis length must stay constant across zoom/pan");
+			Assert.equals(startRect.yLength, axisInfoY.length, "Y axis length must stay constant across zoom/pan");
+		}
+
+		// And a reset must return the exact default layout.
+		axisInfoX.tickInfo = originalX;
+		axisInfoY.tickInfo = originalY;
+		axis.positionStartPoint();
+		Assert.equals(startRect.xStart, axisInfoX.start.x);
+		Assert.equals(startRect.yStart, axisInfoY.start.y);
+		Assert.equals(startRect.xLength, axisInfoX.length);
+		Assert.equals(startRect.yLength, axisInfoY.length);
 	}
 
 	function testCorePosition_StringTicksHorizontal() {
